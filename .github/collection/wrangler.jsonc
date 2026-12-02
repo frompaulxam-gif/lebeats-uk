@@ -1,0 +1,20 @@
+{
+  "name": "leb-eats-collection",
+  "main": "worker.mjs",
+  "account_id": "be8daeb89d40360597623ce3dd102b4d",
+  "compatibility_date": "2026-04-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "vars": { "SQUARE_ENVIRONMENT": "production", "ACCEPT_PAYMENTS": "false" },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "leb-eats-collection",
+    "database_id": "7a7f9046-e307-4fbc-9f26-f7151b48b406"
+  }],
+  "ratelimits": [
+    {"name":"CHECKOUT_LIMIT","namespace_id":"1804627148","simple":{"limit":24,"period":60}},
+    {"name":"READ_LIMIT","namespace_id":"1804627149","simple":{"limit":120,"period":60}}
+  ],
+  "triggers": { "crons": ["*/15 * * * *"] }
+}

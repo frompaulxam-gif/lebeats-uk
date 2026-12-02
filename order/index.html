@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#730318">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' https://web.squarecdn.com https://sandbox.web.squarecdn.com; frame-src https://web.squarecdn.com https://sandbox.web.squarecdn.com; connect-src 'self' https://leb-eats-collection.raspy-waterfall-454f.workers.dev https://web.squarecdn.com https://sandbox.web.squarecdn.com https://pci-connect.squareup.com https://pci-connect.squareupsandbox.com https://o160250.ingest.sentry.io; style-src 'self' 'unsafe-inline' https://web.squarecdn.com https://sandbox.web.squarecdn.com; img-src 'self' data: https://web.squarecdn.com https://sandbox.web.squarecdn.com; font-src 'self' https://square-fonts-production-f.squarecdn.com https://d1g145x70srn7h.cloudfront.net">
+  <title>Collection menu | LEB EATS Leicester</title>
+  <meta name="description" content="Choose your family platter for collection from LEB EATS on Uppingham Road, Leicester.">
+  <link rel="canonical" href="https://lebeats.uk/order/">
+  <link rel="icon" href="/assets/logo.png">
+  <link rel="stylesheet" href="./order.css">
+  <script type="module" src="./order.js"></script>
+</head>
+<body>
+  <header class="mast"><div class="wrap top"><a href="/" class="wordmark" aria-label="LEB EATS home">LEB EATS</a><a href="/menu.html">Full menu <span aria-hidden="true">↗</span></a></div></header>
+  <main>
+    <section class="hero"><div class="wrap hero-inner"><div><p class="kicker">UPPINGHAM ROAD · LEICESTER</p><h1>Order for<br>collection.</h1><p>Pick up from 197 Uppingham Road, LE5 4BQ.</p></div><img src="/assets/grill.webp" srcset="/assets/grill-small.webp 480w, /assets/grill.webp 1200w" sizes="(max-width:720px) 35vw, 48vw" alt="Charcoal-grilled skewers at LEB EATS" width="560" height="350"></div></section>
+    <div class="wrap layout">
+      <section aria-labelledby="menu-title">
+        <p id="availability" class="notice" role="status">For collection by phone, call <a href="tel:+441163602334">0116 360 2334</a>.</p>
+        <h2 id="menu-title">Family platters</h2>
+        <div id="items"><noscript><p>See the <a href="/menu.html#family-platters">family platters</a> and call <a href="tel:+441163602334">0116 360 2334</a> to place your order.</p></noscript></div>
+        <p class="allergy">Have a food allergy? <a href="tel:+441163602334">Speak to the grill</a> before ordering.</p>
+      </section>
+      <aside id="basket" aria-labelledby="basket-title"><h2 id="basket-title">Your basket</h2>
+        <div id="basket-lines"></div>
+        <div id="total-row" class="total"><span id="total-label">Subtotal</span><strong id="total">£0.00</strong></div>
+        <div id="order-form" hidden>
+          <label for="customer">Collection name</label><input id="customer" maxlength="80" autocomplete="name">
+          <label for="pickup-time">Collection time</label><select id="pickup-time"></select>
+          <button id="review" type="button" class="primary">Continue to payment</button>
+        </div>
+        <div id="pay-panel" hidden>
+          <p id="summary"></p>
+          <div id="card"></div>
+          <button id="pay" type="button" class="primary" disabled>Pay securely</button>
+          <button type="button" id="edit" class="secondary">Edit order</button>
+        </div>
+        <div id="phone-panel" hidden><a class="primary" href="tel:+441163602334">Call the grill to order</a></div>
+        <p id="message" role="status" aria-live="polite"></p>
+        <div id="after" hidden></div>
+      </aside>
+    </div>
+  </main>
+  <footer class="wrap"><a href="/">LEB EATS home</a><a href="tel:+441163602334">0116 360 2334</a></footer>
+</body>
+</html>
