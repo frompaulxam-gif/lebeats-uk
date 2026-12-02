@@ -4,6 +4,11 @@ const money = pence => new Intl.NumberFormat('en-GB',{style:'currency',currency:
 const time = value => new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'}).format(new Date(value));
 const phone = 'tel:+441163602334';
 const basketKey = 'leb.collection.basket.v1';
+const pickupKey = 'leb.collection.pickup.v1';
+let preferredPickup = '';
+try { preferredPickup = sessionStorage.getItem(pickupKey) || ''; } catch {}
+let serverTimeOffset = 0;
+function nowAtShop() { return Date.now() + serverTimeOffset; }
 const dishes = Array.from(document.querySelectorAll('[data-item]'), article => ({
   key: article.dataset.item,
   name: article.querySelector('h3').textContent,
@@ -123,7 +128,14 @@ function draw() {
   $('total-label').textContent = quoted ? 'Order total' : hasOfferBox && (!menu.open || needsPhone) ? 'Regular price subtotal' : 'Subtotal';
   $('offer-help').hidden = stage !== 'basket' || !hasOfferBox || (menu.open && !needsPhone);
   $('total').textContent = money(quoted ? quote.amount : subtotal);
-  const canPay = menu.open && menu.slots.length && !needsPhone && menu.items.some(i => !i.phoneOnly);
+  const hasTimes = $('pickup-time').options.length > 1;
+  const canPay = menu.open && hasTimes && !needsPhone && menu.items.some(i => !i.phoneOnly);
+  $('collection-time').hidden = stage !== 'basket' || !hasTimes;
+  $('pickup-label').textContent = canPay ? 'Collection time' : 'Preferred collection time';
+  const lead = menu.prepMinutes || 30;
+  $('pickup-help').textContent = canPay
+    ? 'Choose a time at least '+lead+' minutes after payment.'
+    : 'Allow at least '+lead+' minutes after payment. The grill will confirm your time when you call.';
   $('order-form').hidden = stage !== 'basket' || !canPay || !count;
   $('phone-panel').hidden = stage !== 'basket' || Boolean(canPay);
   $('phone-help').textContent = 'Call with your basket to confirm your choices, price and collection time.';
@@ -135,11 +147,43 @@ function draw() {
   $('basket-amount').textContent = money(subtotal);
   $('basket-shortcut').hidden = !count || stage !== 'basket';
 }
+function rememberPickup(value) {
+  preferredPickup = value;
+  try {
+    if (value) sessionStorage.setItem(pickupKey,value);
+    else sessionStorage.removeItem(pickupKey);
+  } catch {}
+}
+function refreshTimes() {
+  const select = $('pickup-time');
+  const threshold = nowAtShop() + (menu.prepMinutes || 30)*60_000 + (menu.paymentWindowSeconds || 0)*1000;
+  const choices = menu.slots.filter(slot => Date.parse(slot) >= threshold);
+  const old = preferredPickup;
+  const changed = select.options.length !== choices.length+1 || choices.some((slot,i) => select.options[i+1].value !== slot);
+  if (changed) {
+    select.replaceChildren(new Option('Choose a time',''),...choices.map(slot => new Option(time(slot),slot)));
+  }
+  const stillAvailable = choices.includes(old);
+  select.value = stillAvailable ? old : '';
+  if (old && !stillAvailable && Number.isFinite(menu.serverNow)) {
+    rememberPickup('');
+    message('Your previous collection time is no longer available. Choose a later time.');
+  }
+  return changed;
+}
+$('pickup-time').addEventListener('change',event => {rememberPickup(event.target.value);message('');});
+function updateTimeChoices() {
+  if (stage === 'basket' && menu.slots.length && refreshTimes()) draw();
+}
+$('pickup-time').addEventListener('focus',updateTimeChoices);
+document.addEventListener('visibilitychange',() => {if (!document.hidden) updateTimeChoices();});
+setInterval(updateTimeChoices,30_000);
 async function loadMenu() {
   let response;
   try { response = await request('/menu'); } catch { response = {}; }
   let open = response.open === true;
   if (open && ['lebeats.uk','www.lebeats.uk'].includes(location.hostname) && response.environment !== 'production') open = false;
+  if (Number.isFinite(response.serverNow)) serverTimeOffset = response.serverNow-Date.now();
   const live = new Map((response.items || []).map(item => [item.key,item]));
   menu = {...response, open, slots:response.slots || [], items:dishes.map(dish => {
     const match = open && live.get(dish.key);
@@ -163,9 +207,7 @@ async function loadMenu() {
     call.href = phone;
     status.append(call,'.');
   }
-  const select = $('pickup-time'), old = select.value;
-  select.replaceChildren(new Option('Choose a time',''), ...menu.slots.map(s => new Option(time(s),s)));
-  if (menu.slots.includes(old)) select.value = old;
+  refreshTimes();
   draw();
 }
 $('basket-shortcut').addEventListener('click', () => {
@@ -245,6 +287,7 @@ async function edit() {
 $('edit').addEventListener('click',edit);
 $('review').addEventListener('click',async()=>{
   if(stage!=='basket') return;
+  refreshTimes();
   const name=$('customer').value.trim(),pickupAt=$('pickup-time').value;
   if(!name){message('Enter your name for collection.');$('customer').focus();return;}
   if(!pickupAt){message('Choose a collection time.');$('pickup-time').focus();return;}
@@ -268,12 +311,12 @@ function action(label,fn) {
 async function displayResult(data,id) {
   stage='result';await destroyCard();draw();const after=$('after');after.hidden=false;after.replaceChildren();
   if(data.state==='paid') {
-    clearPending(true);quantities={};saveBasket();quote={amount:data.amount};draw();
+    clearPending(true);rememberPickup('');quantities={};saveBasket();quote={amount:data.amount};draw();
     $('basket-title').textContent='Order confirmed';$('basket-lines').replaceChildren();
     message('Paid '+money(data.amount)+'. Collect from 197 Uppingham Road at '+time(data.pickupAt)+'. Reference '+data.reference+'.');
     const home=el('a','Back to LEB EATS');home.href='/';after.append(home);
   } else if(data.state==='failed' || data.state==='quoted') {
-    clearPending();message(data.state==='failed'?'The payment did not complete. Please check your card details before trying again.':'The payment was not submitted. You can return to your basket.');
+    clearPending();message(data.error || (data.state==='failed'?'The payment did not complete. Review your collection time and card details before trying again.':'The payment was not submitted. You can return to your basket.'));
     after.append(action('Return to basket',edit));
   } else {
     message('Checking your payment. Please keep this reference and check the result before placing another order: '+id.slice(0,8).toUpperCase()+'.');
@@ -292,6 +335,10 @@ async function checkStatus(id) {
 }
 $('pay').addEventListener('click',async()=>{
   if(stage!=='card' || !card) return;
+  if (Number.isFinite(quote.payBy) && nowAtShop() > quote.payBy) {
+    rememberPickup('');await edit();message('Choose a later collection time so the grill has at least 30 minutes after payment.');
+    $('pickup-time').focus();return;
+  }
   stage='tokenizing';$('pay').disabled=true;$('edit').disabled=true;message('Checking your card…');
   let token;
   try {

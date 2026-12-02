@@ -1,5 +1,5 @@
 import dishes from '../../order/menu.json' with { type: 'json' };
-import { collectionSlots } from './slots.mjs';
+import { collectionSlots, kitchenLead, paymentWindowSeconds } from './slots.mjs';
 
 export class CheckoutError extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -11,9 +11,9 @@ export function connection(env) {
   const mapping = JSON.parse(env.SQUARE_ITEM_MAP);
   const items = dishes.filter(item => !item.needsChoices && typeof mapping[item.key] === 'string' && mapping[item.key].trim())
     .map(item => ({...item, variation: mapping[item.key]}));
-  const prep = Number(env.PREP_MINUTES), capacity = Number(env.ORDERS_PER_SLOT);
+  const prep = kitchenLead(env.PREP_MINUTES), capacity = Number(env.ORDERS_PER_SLOT);
   if (!items.length || new Set(items.map(i => i.variation)).size !== items.length ||
-      !Number.isInteger(prep) || prep < 1 || prep > 360 || !Number.isInteger(capacity) || capacity < 1) return null;
+      prep === null || !Number.isInteger(capacity) || capacity < 1) return null;
   return {items,prep,capacity};
 }
 export async function square(env, path, body) {
@@ -78,7 +78,7 @@ export async function liveMenu(env, config) {
       item.available=Math.max(0,Math.floor(Number(count?.quantity || 0)));
     }
   }
-  const slots = collectionSlots(location.business_hours?.periods || [], config.prep);
+  const slots = collectionSlots(location.business_hours?.periods || [], config.prep, Date.now(), paymentWindowSeconds);
   return {items:items.filter(i=>i.available !== 0),slots};
 }
 export function publicItems(items = dishes) {

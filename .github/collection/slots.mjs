@@ -3,9 +3,20 @@ const clock = new Intl.DateTimeFormat('en-GB', {
 });
 const weekdays = {Mon:'MON',Tue:'TUE',Wed:'WED',Thu:'THU',Fri:'FRI',Sat:'SAT',Sun:'SUN'};
 
-export function collectionSlots(periods, prepMinutes, now = Date.now()) {
+export const minimumPrepMinutes = 30;
+// Square needs time to create a short-lived card authorisation before the final cutoff.
+export const paymentWindowSeconds = 65;
+export const shopHours = ['TUE','WED','THU','FRI','SAT','SUN'].map(day => ({
+  day_of_week:day, start_local_time:'12:00:00', end_local_time:['FRI','SAT'].includes(day) ? '23:00:00' : '22:00:00'
+}));
+export function kitchenLead(value) {
+  const minutes = Number(value ?? minimumPrepMinutes);
+  return Number.isInteger(minutes) && minutes > 0 && minutes <= 360 ? Math.max(minimumPrepMinutes,minutes) : null;
+}
+export function collectionSlots(periods, prepMinutes, now = Date.now(), paymentWindow = 0) {
+  prepMinutes = Math.max(minimumPrepMinutes,prepMinutes);
   const interval = 15 * 60_000;
-  const first = Math.ceil((now + prepMinutes * 60_000) / interval) * interval;
+  const first = Math.ceil((now + prepMinutes * 60_000 + paymentWindow * 1000) / interval) * interval;
   const slots = [];
   for (let stamp = first; stamp <= now + 48 * 3600_000; stamp += interval) {
     const {weekday,hour,minute} = Object.fromEntries(clock.formatToParts(stamp).map(p => [p.type,p.value]));

@@ -10,8 +10,8 @@
   <meta name="description" content="Browse Leb Boxes, charcoal grills, family platters, mezze and sides for collection from LEB EATS on Uppingham Road, Leicester.">
   <link rel="canonical" href="https://lebeats.uk/order/">
   <link rel="icon" href="/assets/logo.png">
-  <link rel="stylesheet" href="./order.css?v=full-menu-2">
-  <script type="module" src="./order.js?v=full-menu-2"></script>
+  <link rel="stylesheet" href="./order.css?v=collection-times-1">
+  <script type="module" src="./order.js?v=collection-times-1"></script>
 </head>
 <body>
   <header class="mast"><div class="wrap top"><a href="/" class="brand" aria-label="LEB EATS home"><img src="/assets/menu/brand-mark.webp" alt="" width="60" height="52"></a><a href="/#find-us">Find the grill <span aria-hidden="true">↗</span></a></div></header>
@@ -157,9 +157,13 @@
         <div id="total-row" class="total"><span id="total-label">Subtotal</span><strong id="total">£0.00</strong></div>
         <p class="allergy">Have a food allergy? <a href="tel:+441163602334">Speak to the grill</a> before ordering.</p>
         <p id="offer-help" hidden>For boxes 1–6, ask when you call whether the £8.99 midweek in-store offer applies to your collection.</p>
+        <div id="collection-time" hidden>
+          <label id="pickup-label" for="pickup-time">Preferred collection time</label>
+          <select id="pickup-time" aria-describedby="pickup-help"><option value="">Choose a time</option></select>
+          <p id="pickup-help">Allow at least 30 minutes after payment.</p>
+        </div>
         <div id="order-form" hidden>
           <label for="customer">Collection name</label><input id="customer" maxlength="80" autocomplete="name">
-          <label for="pickup-time">Collection time</label><select id="pickup-time"></select>
           <button id="review" type="button" class="primary">Continue to payment</button>
         </div>
         <div id="pay-panel" hidden>

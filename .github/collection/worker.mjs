@@ -1,5 +1,8 @@
 import { CheckoutError, connection, liveMenu, publicItems, square, unavailable } from './square.mjs';
 
+import { collectionSlots, kitchenLead, minimumPrepMinutes, paymentWindowSeconds, shopHours } from './slots.mjs';
+
+const timeExpired = 'That time is now too close. Choose a later collection time so the grill has at least 30 minutes after payment.';
 const sites = new Set(['https://lebeats.uk','https://www.lebeats.uk']);
 const minute = 60_000;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -10,17 +13,23 @@ function fail(status,message) { throw new CheckoutError(status,message); }
 function storage(env) { return env.DB.withSession ? env.DB.withSession('first-primary') : env.DB; }
 async function fullSlots(db, capacity) {
   const {results} = await db.prepare("SELECT pickup_at FROM checkouts WHERE pickup_at >= ? AND state IN ('paying','approved','paid') GROUP BY pickup_at HAVING COUNT(*) >= ?")
-    .bind(new Date().toISOString(),capacity).all();
+    .bind(new Date(Date.now()).toISOString(),capacity).all();
   return new Set(results.map(r => r.pickup_at));
 }
+function phoneMenu(env) {
+  const prepMinutes = kitchenLead(env.PREP_MINUTES) ?? minimumPrepMinutes;
+  const serverNow = Date.now();
+  return {open:false,items:publicItems(),slots:collectionSlots(shopHours,prepMinutes,serverNow),prepMinutes,serverNow};
+}
 async function catalogue(env,db,config) {
-  if (!config) return {open:false,items:publicItems()};
+  if (!config) return phoneMenu(env);
   const [menu,full] = await Promise.all([liveMenu(env,config),fullSlots(db,config.capacity)]);
-  return {open:true,items:publicItems(menu.items),slots:menu.slots.filter(s=>!full.has(s)),
+  return {open:true,prepMinutes:config.prep,paymentWindowSeconds,serverNow:Date.now(),items:publicItems(menu.items),slots:menu.slots.filter(s=>!full.has(s)),
     applicationId:env.SQUARE_APPLICATION_ID,locationId:env.SQUARE_LOCATION_ID,environment:env.SQUARE_ENVIRONMENT};
 }
 function view(row) {
-  return {state:row.state,amount:row.amount,pickupAt:row.pickup_at,reference:row.id.slice(0,8).toUpperCase()};
+  return {state:row.state,amount:row.amount,pickupAt:row.pickup_at,reference:row.id.slice(0,8).toUpperCase(),
+    ...(row.state==='failed' && Date.parse(row.pickup_at)-Date.now() <= minimumPrepMinutes*minute+paymentWindowSeconds*1000 ? {error:timeExpired} : {})};
 }
 async function quote(env,db,cfg,body) {
   const name = typeof body.name === 'string' ? body.name.trim().replace(/\s+/g,' ') : '';
@@ -48,7 +57,7 @@ async function quote(env,db,cfg,body) {
   if (order.location_id !== env.SQUARE_LOCATION_ID || order.total_money?.currency !== 'GBP' || !Number.isSafeInteger(amount) || amount <= 0) fail(409,'This basket cannot be paid for online.');
   await db.prepare('INSERT INTO checkouts(id,square_order,pickup_at,amount,created_at) VALUES(?,?,?,?,?)')
     .bind(id,order.id,body.pickupAt,amount,Date.now()).run();
-  return {id,amount,pickupAt:body.pickupAt};
+  return {id,amount,pickupAt:body.pickupAt,payBy:Date.parse(body.pickupAt)-cfg.prep*minute-paymentWindowSeconds*1000};
 }
 async function checkoutRow(db,id) {
   if (typeof id !== 'string' || !uuid.test(id)) fail(400,'Invalid order reference.');
@@ -65,6 +74,18 @@ async function settle(env,db,row,payment) {
   }
   if (payment.status==='APPROVED') {
     await db.prepare("UPDATE checkouts SET state='approved',square_payment=? WHERE id=? AND state='paying'").bind(payment.id,row.id).run();
+    const deadline = Date.parse(row.pickup_at) - (kitchenLead(env.PREP_MINUTES) ?? minimumPrepMinutes) * minute;
+    const squareExpiry = Date.parse(payment.delayed_until);
+    // Square's own expiry bounds completion even if capture is delayed in transit.
+    // Reconciliation also goes through this guard; it cannot capture an old hold.
+    if (!Number.isFinite(squareExpiry) || payment.delay_action !== 'CANCEL' ||
+        squareExpiry > deadline || Date.now() >= Math.min(deadline,squareExpiry)) {
+      const canceled = await square(env,'/payments/'+encodeURIComponent(payment.id)+'/cancel',{});
+      if (canceled.payment?.id === payment.id && canceled.payment.status === 'CANCELED') {
+        await db.prepare("UPDATE checkouts SET state='failed' WHERE id=? AND state IN ('paying','approved')").bind(row.id).run();
+      }
+      return;
+    }
     // A repeat after a lost response uses the same order and the same capture key.
     const captured=await square(env,'/orders/'+encodeURIComponent(row.square_order)+'/pay',{
       idempotency_key:'s-'+row.id,payment_ids:[payment.id]
@@ -100,7 +121,9 @@ async function pay(env,db,cfg,body) {
   if(row.state!=='quoted') return view(await recover(env,db,row));
   if (typeof body.token!=='string' || !body.token || body.token.length>2048) fail(400,'Enter your payment details.');
   const now=Date.now();
-  if(now-row.created_at>8*minute || Date.parse(row.pickup_at)<now+cfg.prep*minute) fail(409,'This checkout expired. Choose a collection time again.');
+  const deadline=Date.parse(row.pickup_at)-cfg.prep*minute;
+  if(deadline-now<paymentWindowSeconds*1000) fail(409,timeExpired);
+  if(now-row.created_at>8*minute) fail(409,'This checkout expired. Choose a collection time again.');
   const [menu,orderResult]=await Promise.all([liveMenu(env,cfg),square(env,'/orders/'+encodeURIComponent(row.square_order))]);
   const order=orderResult.order;
   if(!menu.slots.includes(row.pickup_at) || order?.location_id!==env.SQUARE_LOCATION_ID ||
@@ -117,11 +140,17 @@ async function pay(env,db,cfg,body) {
     if(current.state!=='quoted') return view(current);
     fail(409,'That collection slot has filled. Choose a different time.');
   }
+  const remainingSeconds=Math.floor((deadline-Date.now())/1000);
+  if(remainingSeconds<paymentWindowSeconds) {
+    await db.prepare("UPDATE checkouts SET state='failed' WHERE id=? AND state='paying'").bind(row.id).run();
+    fail(409,timeExpired);
+  }
+  const holdSeconds=Math.min(300,remainingSeconds-5);
   let payment;
   try {
     ({payment}=await square(env,'/payments',{idempotency_key:row.id,source_id:body.token,
       location_id:env.SQUARE_LOCATION_ID,order_id:row.square_order,reference_id:row.id,
-      amount_money:{amount:row.amount,currency:'GBP'},autocomplete:false,delay_duration:'PT5M',delay_action:'CANCEL'}));
+      amount_money:{amount:row.amount,currency:'GBP'},autocomplete:false,delay_duration:'PT'+holdSeconds+'S',delay_action:'CANCEL'}));
   } catch (error) {
     if(error.codes?.some(code=>safeDeclines.has(code))) {
       await db.prepare("UPDATE checkouts SET state='failed' WHERE id=? AND state='paying'").bind(row.id).run();
@@ -178,7 +207,7 @@ export default {
       const cfg=productionHost && env.SQUARE_ENVIRONMENT!=='production' ? null : connection(env);
       if(path==='/menu' && request.method==='GET') {
         try {return response(await catalogue(env,db,cfg));}
-        catch {return response({open:false,items:publicItems()});}
+        catch {return response(phoneMenu(env));}
       }
       if(!['/quote','/pay'].includes(path) || request.method!=='POST') fail(404,'Not found.');
       if(!cfg) fail(503,unavailable);
