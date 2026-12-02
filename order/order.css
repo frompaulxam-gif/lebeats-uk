@@ -56,6 +56,8 @@ h1 span {color:#ecc685}
 .step button,.add {min-width:38px;min-height:38px;line-height:1;background:#edf2e7;border:1px solid #a8bba7;border-radius:24px;color:var(--green);font-weight:700}
 .add {padding:0 13px;font-size:.86rem}
 .add:hover,.step button:hover:not(:disabled) {background:#dce7d6}
+.platter-intro {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.95fr);gap:20px;align-items:center}
+.platter-intro .family-platter-photo {display:block;justify-self:end;width:100%;max-width:360px;height:auto;border-radius:12px}
 #family-platters .dish {border-top:3px solid var(--wine)}
 aside {position:sticky;top:calc(var(--menu-nav-height) + 12px);max-height:calc(100dvh - var(--menu-nav-height) - 28px);overflow:auto;background:var(--white);border:1px solid var(--line);border-top:4px solid var(--green);border-radius:12px;padding:21px;scroll-margin-top:calc(var(--menu-nav-height) + 12px)}
 .basket-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:15px}
@@ -110,6 +112,8 @@ footer {display:flex;justify-content:space-between;gap:8px;border-top:1px solid 
   .layout {padding-block:20px 30px}.notice {margin-bottom:20px;font-size:.83rem}
   .category {margin-bottom:30px}
   .category h2 {font-size:32px}.section-note {font-size:.87rem}
+  .platter-intro {grid-template-columns:1fr;gap:4px}
+  .platter-intro .family-platter-photo {max-width:none}
   .dish-grid {grid-template-columns:1fr;gap:8px;margin-top:12px}
   .dish {padding:13px;gap:12px}.dish-photo {width:clamp(83px,24vw,118px);height:auto}
   .dish-foot {padding-top:9px}.dish h3 {font-size:1.05rem}.dish p {margin-top:4px}

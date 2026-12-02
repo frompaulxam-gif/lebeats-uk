@@ -542,3 +542,5 @@ nav.categories { display: flex; flex-wrap: wrap; }
   .home-loyalty .trail-selection {grid-area:selection}
   .home-loyalty .trail-rewards {grid-area:rewards}
 }
+
+#menu-family-platters .family-platter-photo { display:block; width:100%; height:auto; }
