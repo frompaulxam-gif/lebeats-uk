@@ -1,4 +1,243 @@
 [
-  {"key":"family-four","name":"Family platter for 4","description":"Mixed meat grill, Lebanese rice, spicy rice and chips, with fattoush, hummus and three sauces.","pence":5995},
-  {"key":"family-six","name":"Family platter for 5–6","description":"Mixed meat grill, Lebanese rice, spicy rice and chips, with fattoush, hummus, baba ganouj and three sauces.","pence":8995}
+  {
+    "key": "leb-box-1",
+    "name": "Leb Box 1",
+    "category": "boxes",
+    "description": "Half a boneless grilled chicken with spicy or Lebanese rice, chips and salad. Extra chicken +£2.99.",
+    "pence": 1095,
+    "needsChoices": true,
+    "image": "/assets/leb-box-1-480.webp"
+  },
+  {
+    "key": "leb-box-2",
+    "name": "Leb Box 2",
+    "category": "boxes",
+    "description": "Mixed shish with spicy or Lebanese rice, chips and salad.",
+    "pence": 1095,
+    "needsChoices": true,
+    "image": "/assets/leb-box-2-480.webp"
+  },
+  {
+    "key": "leb-box-3",
+    "name": "Leb Box 3",
+    "category": "boxes",
+    "description": "Chicken wings with spicy or Lebanese rice, chips and salad.",
+    "pence": 1095,
+    "needsChoices": true
+  },
+  {
+    "key": "leb-box-4",
+    "name": "Leb Box 4 · Veg Box",
+    "category": "boxes",
+    "description": "Hummus, baba ganouj, stuffed vine leaves, falafel and salad.",
+    "pence": 1095,
+    "needsChoices": true
+  },
+  {
+    "key": "leb-box-5",
+    "name": "Leb Box 5",
+    "category": "boxes",
+    "description": "Halloumi, hummus, baba ganouj, chips and salad.",
+    "pence": 1095,
+    "needsChoices": true
+  },
+  {
+    "key": "leb-box-6",
+    "name": "Leb Box 6 · Pastry Box",
+    "category": "boxes",
+    "description": "Kibbeh, cheese boregi, lamb boregi, spinach fatayer and chips.",
+    "pence": 1095,
+    "needsChoices": true
+  },
+  {
+    "key": "rice-box",
+    "name": "Rice Box",
+    "category": "boxes",
+    "description": "Spicy or Lebanese rice with chicken.",
+    "pence": 595,
+    "needsChoices": true
+  },
+  {
+    "key": "kafta-skewers",
+    "name": "Kafta Skewers",
+    "category": "charcoal-grill",
+    "description": "Seasoned minced lamb skewers with grilled tomato, onion and pitta.",
+    "pence": 1695,
+    "needsChoices": true
+  },
+  {
+    "key": "shish-taouk",
+    "name": "Shish Taouk",
+    "category": "charcoal-grill",
+    "description": "Marinated chicken skewers with grilled tomato and garlic pitta.",
+    "pence": 1595,
+    "needsChoices": true
+  },
+  {
+    "key": "lamb-fillet-skewers",
+    "name": "Lamb Fillet Skewers",
+    "category": "charcoal-grill",
+    "description": "Two marinated lamb fillet skewers with grilled tomato, onion and pitta.",
+    "pence": 1795,
+    "needsChoices": true
+  },
+  {
+    "key": "lamb-cutlets",
+    "name": "Lamb Cutlets",
+    "category": "charcoal-grill",
+    "description": "Four marinated lamb cutlets with grilled tomato, onion and pitta.",
+    "pence": 1895,
+    "needsChoices": true
+  },
+  {
+    "key": "mixed-meat-grill",
+    "name": "Mixed Meat Grill",
+    "category": "charcoal-grill",
+    "description": "Kafta, shish taouk and lamb fillet with grilled tomato and onion.",
+    "pence": 1995,
+    "needsChoices": true,
+    "image": "/assets/mixed-meat-grill-480.webp"
+  },
+  {
+    "key": "family-four",
+    "name": "Family platter for 4",
+    "category": "family-platters",
+    "description": "Mixed meat grill served with Lebanese rice, spicy rice and chips. Includes fattoush salad and hummus, plus spicy, garlic mayo and chilli sauces.",
+    "pence": 5995
+  },
+  {
+    "key": "family-six",
+    "name": "Family platter for 5–6",
+    "category": "family-platters",
+    "description": "Mixed meat grill served with Lebanese rice, spicy rice and chips. Includes fattoush salad, hummus and baba ganouj, plus spicy, garlic mayo and chilli sauces.",
+    "pence": 8995
+  },
+  {
+    "key": "falafel",
+    "name": "Falafel",
+    "category": "hot-starters",
+    "description": "Crispy chickpea and broad bean bites with spices and tahini sauce.",
+    "pence": 595,
+    "image": "/assets/menu/falafel.webp"
+  },
+  {
+    "key": "grilled-chicken-wings",
+    "name": "Grilled Chicken Wings",
+    "category": "hot-starters",
+    "description": "Five wings with a choice of one or two sauces.",
+    "pence": 695,
+    "needsChoices": true
+  },
+  {
+    "key": "kibbeh",
+    "name": "Kibbeh",
+    "category": "hot-starters",
+    "description": "Crispy bulgur wheat shells filled with seasoned minced lamb and onion.",
+    "pence": 695,
+    "image": "/assets/menu/kibbeh.webp"
+  },
+  {
+    "key": "grilled-halloumi",
+    "name": "Grilled Halloumi",
+    "category": "hot-starters",
+    "description": "Served with fresh tomato and cucumber.",
+    "pence": 695,
+    "image": "/assets/menu/grilled-halloumi.webp"
+  },
+  {
+    "key": "cheese-boregi",
+    "name": "Cheese Boregi",
+    "category": "hot-starters",
+    "description": "Crispy filo parcels filled with mozzarella, halloumi and white cheese.",
+    "pence": 645,
+    "image": "/assets/menu/cheese-boregi.webp"
+  },
+  {
+    "key": "lamb-boregi",
+    "name": "Lamb Boregi",
+    "category": "hot-starters",
+    "description": "Crispy filo parcels filled with seasoned minced lamb, onion and parsley.",
+    "pence": 695
+  },
+  {
+    "key": "spinach-fatayer",
+    "name": "Spinach Fatayer",
+    "category": "hot-starters",
+    "description": "Baked Lebanese pastry filled with spinach, onion and sumac.",
+    "pence": 645
+  },
+  {
+    "key": "hummus",
+    "name": "Hummus",
+    "category": "cold-starters",
+    "description": "Chickpeas blended with tahini and lemon.",
+    "pence": 595,
+    "image": "/assets/menu/hummus.webp"
+  },
+  {
+    "key": "baba-ganouj",
+    "name": "Baba Ganouj",
+    "category": "cold-starters",
+    "description": "Smoky aubergine blended with tahini, lemon and garlic, topped with pomegranate seeds.",
+    "pence": 695
+  },
+  {
+    "key": "waraq-anab",
+    "name": "Waraq Anab",
+    "category": "cold-starters",
+    "description": "Vine leaves stuffed with rice, parsley, tomato and onion, finished with lemon and olive oil.",
+    "pence": 595
+  },
+  {
+    "key": "turkish-saksuka",
+    "name": "Turkish Saksuka",
+    "category": "cold-starters",
+    "description": "Pan-fried aubergine and chickpeas with garlic in a rich tomato sauce.",
+    "pence": 645
+  },
+  {
+    "key": "fattoush-salad",
+    "name": "Fattoush Salad",
+    "category": "cold-starters",
+    "description": "Mixed salad with tomato, crispy pitta, sumac, vinegar and olive oil.",
+    "pence": 645
+  },
+  {
+    "key": "fries",
+    "name": "Fries",
+    "category": "sides",
+    "description": "",
+    "pence": 245
+  },
+  {
+    "key": "rice",
+    "name": "Rice",
+    "category": "sides",
+    "description": "Spicy or Lebanese.",
+    "pence": 245,
+    "needsChoices": true
+  },
+  {
+    "key": "cans",
+    "name": "Cans",
+    "category": "drinks-sauces",
+    "description": "",
+    "pence": 145,
+    "needsChoices": true
+  },
+  {
+    "key": "water-bottle",
+    "name": "Water Bottle",
+    "category": "drinks-sauces",
+    "description": "",
+    "pence": 99
+  },
+  {
+    "key": "sauce-tubs",
+    "name": "Sauce Tubs",
+    "category": "drinks-sauces",
+    "description": "Spicy, garlic mayo, mayo, BBQ, ketchup, chilli, lemon & herb or burger sauce.",
+    "pence": 50,
+    "needsChoices": true
+  }
 ]

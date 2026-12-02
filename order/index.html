@@ -7,26 +7,156 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' https://web.squarecdn.com https://sandbox.web.squarecdn.com; frame-src https://web.squarecdn.com https://sandbox.web.squarecdn.com; connect-src 'self' https://leb-eats-collection.raspy-waterfall-454f.workers.dev https://web.squarecdn.com https://sandbox.web.squarecdn.com https://pci-connect.squareup.com https://pci-connect.squareupsandbox.com https://o160250.ingest.sentry.io; style-src 'self' 'unsafe-inline' https://web.squarecdn.com https://sandbox.web.squarecdn.com; img-src 'self' data: https://web.squarecdn.com https://sandbox.web.squarecdn.com; font-src 'self' https://square-fonts-production-f.squarecdn.com https://d1g145x70srn7h.cloudfront.net">
   <title>Collection menu | LEB EATS Leicester</title>
-  <meta name="description" content="Choose your family platter for collection from LEB EATS on Uppingham Road, Leicester.">
+  <meta name="description" content="Browse Leb Boxes, charcoal grills, family platters, mezze and sides for collection from LEB EATS on Uppingham Road, Leicester.">
   <link rel="canonical" href="https://lebeats.uk/order/">
   <link rel="icon" href="/assets/logo.png">
-  <link rel="stylesheet" href="./order.css">
-  <script type="module" src="./order.js"></script>
+  <link rel="stylesheet" href="./order.css?v=full-menu-2">
+  <script type="module" src="./order.js?v=full-menu-2"></script>
 </head>
 <body>
-  <header class="mast"><div class="wrap top"><a href="/" class="wordmark" aria-label="LEB EATS home">LEB EATS</a><a href="/menu.html">Full menu <span aria-hidden="true">↗</span></a></div></header>
+  <header class="mast"><div class="wrap top"><a href="/" class="brand" aria-label="LEB EATS home"><img src="/assets/menu/brand-mark.webp" alt="" width="60" height="52"></a><a href="/#find-us">Find the grill <span aria-hidden="true">↗</span></a></div></header>
   <main>
-    <section class="hero"><div class="wrap hero-inner"><div><p class="kicker">UPPINGHAM ROAD · LEICESTER</p><h1>Order for<br>collection.</h1><p>Pick up from 197 Uppingham Road, LE5 4BQ.</p></div><img src="/assets/grill.webp" srcset="/assets/grill-small.webp 480w, /assets/grill.webp 1200w" sizes="(max-width:720px) 35vw, 48vw" alt="Charcoal-grilled skewers at LEB EATS" width="560" height="350"></div></section>
+    <div class="hero"><div class="wrap hero-inner"><div class="hero-copy"><p class="kicker">LEBANESE GRILL · LEICESTER</p><h1>Collection<br>menu<span>.</span></h1><p>Pick up from 197 Uppingham Road.</p></div><img class="hero-photo" src="/assets/leb-box-spread.webp" srcset="/assets/leb-box-spread-small.webp 640w, /assets/leb-box-spread.webp 1200w" sizes="(max-width: 660px) 100vw, 55vw" alt="LEB EATS boxes, kibbeh and pastries laid out in takeaway trays" width="1200" height="675" fetchpriority="high"></div></div>
+    <div class="category-bar"><nav class="wrap categories" aria-label="Menu categories"><a href="#boxes">Boxes</a><a href="#charcoal-grill">Charcoal grill</a><a href="#family-platters">Family platters</a><a href="#hot-starters">Hot starters</a><a href="#cold-starters">Cold starters</a><a href="#sides">Sides</a><a href="#drinks-sauces">Drinks &amp; sauces</a></nav></div>
     <div class="wrap layout">
-      <section aria-labelledby="menu-title">
-        <p id="availability" class="notice" role="status">For collection by phone, call <a href="tel:+441163602334">0116 360 2334</a>.</p>
-        <h2 id="menu-title">Family platters</h2>
-        <div id="items"><noscript><p>See the <a href="/menu.html#family-platters">family platters</a> and call <a href="tel:+441163602334">0116 360 2334</a> to place your order.</p></noscript></div>
-        <p class="allergy">Have a food allergy? <a href="tel:+441163602334">Speak to the grill</a> before ordering.</p>
-      </section>
-      <aside id="basket" aria-labelledby="basket-title"><h2 id="basket-title">Your basket</h2>
+      <div>
+        <p id="availability" class="notice" role="status">For collection, call <a href="tel:+441163602334">0116 360 2334</a> to order.</p>
+        <div id="items">
+        <section class="category" id="boxes" aria-labelledby="title-boxes">
+          <h2 id="title-boxes">Boxes</h2><p class="section-note">Boxes 1–6 come with a drink and up to three sauces.</p><p class="midweek"><b>£8.99 in store</b> for boxes 1–6, Tuesday to Thursday. Regular menu prices are shown below.</p>
+          <div class="dish-grid">
+          <article class="dish photographed" data-item="leb-box-1" data-pence="1095">
+            <img class="dish-photo" src="/assets/leb-box-1-480.webp" alt="" width="128" height="112" loading="lazy" decoding="async"><div class="dish-copy"><h3>Leb Box 1</h3><p>Half a boneless grilled chicken with spicy or Lebanese rice, chips and salad. Extra chicken +£2.99.</p><div class="dish-foot"><strong class="dish-price">£10.95</strong><div class="dish-controls"></div></div></div>
+          </article>
+          <article class="dish photographed" data-item="leb-box-2" data-pence="1095">
+            <img class="dish-photo" src="/assets/leb-box-2-480.webp" alt="" width="128" height="112" loading="lazy" decoding="async"><div class="dish-copy"><h3>Leb Box 2</h3><p>Mixed shish with spicy or Lebanese rice, chips and salad.</p><div class="dish-foot"><strong class="dish-price">£10.95</strong><div class="dish-controls"></div></div></div>
+          </article>
+          <article class="dish" data-item="leb-box-3" data-pence="1095">
+            <div class="dish-copy"><h3>Leb Box 3</h3><p>Chicken wings with spicy or Lebanese rice, chips and salad.</p><div class="dish-foot"><strong class="dish-price">£10.95</strong><div class="dish-controls"></div></div></div>
+          </article>
+          <article class="dish" data-item="leb-box-4" data-pence="1095">
+            <div class="dish-copy"><h3>Leb Box 4 · Veg Box</h3><p>Hummus, baba ganouj, stuffed vine leaves, falafel and salad.</p><div class="dish-foot"><strong class="dish-price">£10.95</strong><div class="dish-controls"></div></div></div>
+          </article>
+          <article class="dish" data-item="leb-box-5" data-pence="1095">
+            <div class="dish-copy"><h3>Leb Box 5</h3><p>Halloumi, hummus, baba ganouj, chips and salad.</p><div class="dish-foot"><strong class="dish-price">£10.95</strong><div class="dish-controls"></div></div></div>
+          </article>
+          <article class="dish" data-item="leb-box-6" data-pence="1095">
+            <div class="dish-copy"><h3>Leb Box 6 · Pastry Box</h3><p>Kibbeh, cheese boregi, lamb boregi, spinach fatayer and chips.</p><div class="dish-foot"><strong class="dish-price">£10.95</strong><div class="dish-controls"></div></div></div>
+          </article>
+          <article class="dish" data-item="rice-box" data-pence="595">
+            <div class="dish-copy"><h3>Rice Box</h3><p>Spicy or Lebanese rice with chicken.</p><div class="dish-foot"><strong class="dish-price">£5.95</strong><div class="dish-controls"></div></div></div>
+          </article>
+          </div>
+        </section>
+        <section class="category" id="charcoal-grill" aria-labelledby="title-charcoal-grill">
+          <h2 id="title-charcoal-grill">Charcoal grill</h2><p class="section-note">Choose Lebanese rice, spicy rice or chips, with up to three sauces.</p>
+          <div class="dish-grid">
+          <article class="dish" data-item="kafta-skewers" data-pence="1695">
+            <div class="dish-copy"><h3>Kafta Skewers</h3><p>Seasoned minced lamb skewers with grilled tomato, onion and pitta.</p><div class="dish-foot"><strong class="dish-price">£16.95</strong><div class="dish-controls"></div></div></div>
+          </article>
+          <article class="dish" data-item="shish-taouk" data-pence="1595">
+            <div class="dish-copy"><h3>Shish Taouk</h3><p>Marinated chicken skewers with grilled tomato and garlic pitta.</p><div class="dish-foot"><strong class="dish-price">£15.95</strong><div class="dish-controls"></div></div></div>
+          </article>
+          <article class="dish" data-item="lamb-fillet-skewers" data-pence="1795">
+            <div class="dish-copy"><h3>Lamb Fillet Skewers</h3><p>Two marinated lamb fillet skewers with grilled tomato, onion and pitta.</p><div class="dish-foot"><strong class="dish-price">£17.95</strong><div class="dish-controls"></div></div></div>
+          </article>
+          <article class="dish" data-item="lamb-cutlets" data-pence="1895">
+            <div class="dish-copy"><h3>Lamb Cutlets</h3><p>Four marinated lamb cutlets with grilled tomato, onion and pitta.</p><div class="dish-foot"><strong class="dish-price">£18.95</strong><div class="dish-controls"></div></div></div>
+          </article>
+          <article class="dish photographed" data-item="mixed-meat-grill" data-pence="1995">
+            <img class="dish-photo" src="/assets/mixed-meat-grill-480.webp" alt="" width="128" height="112" loading="lazy" decoding="async"><div class="dish-copy"><h3>Mixed Meat Grill</h3><p>Kafta, shish taouk and lamb fillet with grilled tomato and onion.</p><div class="dish-foot"><strong class="dish-price">£19.95</strong><div class="dish-controls"></div></div></div>
+          </article>
+          </div>
+        </section>
+        <section class="category" id="family-platters" aria-labelledby="title-family-platters">
+          <h2 id="title-family-platters">Family platters</h2><p class="section-note">Two sizes for sharing, with rice, chips, starters and sauces.</p>
+          <div class="dish-grid">
+          <article class="dish" data-item="family-four" data-pence="5995">
+            <div class="dish-copy"><h3>Family platter for 4</h3><p>Mixed meat grill served with Lebanese rice, spicy rice and chips. Includes fattoush salad and hummus, plus spicy, garlic mayo and chilli sauces.</p><div class="dish-foot"><strong class="dish-price">£59.95</strong><div class="dish-controls"></div></div></div>
+          </article>
+          <article class="dish" data-item="family-six" data-pence="8995">
+            <div class="dish-copy"><h3>Family platter for 5–6</h3><p>Mixed meat grill served with Lebanese rice, spicy rice and chips. Includes fattoush salad, hummus and baba ganouj, plus spicy, garlic mayo and chilli sauces.</p><div class="dish-foot"><strong class="dish-price">£89.95</strong><div class="dish-controls"></div></div></div>
+          </article>
+          </div>
+        </section>
+        <section class="category" id="hot-starters" aria-labelledby="title-hot-starters">
+          <h2 id="title-hot-starters">Hot starters</h2>
+          <div class="dish-grid">
+          <article class="dish photographed" data-item="falafel" data-pence="595">
+            <img class="dish-photo" src="/assets/menu/falafel.webp" alt="" width="128" height="112" loading="lazy" decoding="async"><div class="dish-copy"><h3>Falafel</h3><p>Crispy chickpea and broad bean bites with spices and tahini sauce.</p><div class="dish-foot"><strong class="dish-price">£5.95</strong><div class="dish-controls"></div></div></div>
+          </article>
+          <article class="dish" data-item="grilled-chicken-wings" data-pence="695">
+            <div class="dish-copy"><h3>Grilled Chicken Wings</h3><p>Five wings with a choice of one or two sauces.</p><div class="dish-foot"><strong class="dish-price">£6.95</strong><div class="dish-controls"></div></div></div>
+          </article>
+          <article class="dish photographed" data-item="kibbeh" data-pence="695">
+            <img class="dish-photo" src="/assets/menu/kibbeh.webp" alt="" width="128" height="112" loading="lazy" decoding="async"><div class="dish-copy"><h3>Kibbeh</h3><p>Crispy bulgur wheat shells filled with seasoned minced lamb and onion.</p><div class="dish-foot"><strong class="dish-price">£6.95</strong><div class="dish-controls"></div></div></div>
+          </article>
+          <article class="dish photographed" data-item="grilled-halloumi" data-pence="695">
+            <img class="dish-photo" src="/assets/menu/grilled-halloumi.webp" alt="" width="128" height="112" loading="lazy" decoding="async"><div class="dish-copy"><h3>Grilled Halloumi</h3><p>Served with fresh tomato and cucumber.</p><div class="dish-foot"><strong class="dish-price">£6.95</strong><div class="dish-controls"></div></div></div>
+          </article>
+          <article class="dish photographed" data-item="cheese-boregi" data-pence="645">
+            <img class="dish-photo" src="/assets/menu/cheese-boregi.webp" alt="" width="128" height="112" loading="lazy" decoding="async"><div class="dish-copy"><h3>Cheese Boregi</h3><p>Crispy filo parcels filled with mozzarella, halloumi and white cheese.</p><div class="dish-foot"><strong class="dish-price">£6.45</strong><div class="dish-controls"></div></div></div>
+          </article>
+          <article class="dish" data-item="lamb-boregi" data-pence="695">
+            <div class="dish-copy"><h3>Lamb Boregi</h3><p>Crispy filo parcels filled with seasoned minced lamb, onion and parsley.</p><div class="dish-foot"><strong class="dish-price">£6.95</strong><div class="dish-controls"></div></div></div>
+          </article>
+          <article class="dish" data-item="spinach-fatayer" data-pence="645">
+            <div class="dish-copy"><h3>Spinach Fatayer</h3><p>Baked Lebanese pastry filled with spinach, onion and sumac.</p><div class="dish-foot"><strong class="dish-price">£6.45</strong><div class="dish-controls"></div></div></div>
+          </article>
+          </div>
+        </section>
+        <section class="category" id="cold-starters" aria-labelledby="title-cold-starters">
+          <h2 id="title-cold-starters">Cold starters</h2>
+          <div class="dish-grid">
+          <article class="dish photographed" data-item="hummus" data-pence="595">
+            <img class="dish-photo" src="/assets/menu/hummus.webp" alt="" width="128" height="112" loading="lazy" decoding="async"><div class="dish-copy"><h3>Hummus</h3><p>Chickpeas blended with tahini and lemon.</p><div class="dish-foot"><strong class="dish-price">£5.95</strong><div class="dish-controls"></div></div></div>
+          </article>
+          <article class="dish" data-item="baba-ganouj" data-pence="695">
+            <div class="dish-copy"><h3>Baba Ganouj</h3><p>Smoky aubergine blended with tahini, lemon and garlic, topped with pomegranate seeds.</p><div class="dish-foot"><strong class="dish-price">£6.95</strong><div class="dish-controls"></div></div></div>
+          </article>
+          <article class="dish" data-item="waraq-anab" data-pence="595">
+            <div class="dish-copy"><h3>Waraq Anab</h3><p>Vine leaves stuffed with rice, parsley, tomato and onion, finished with lemon and olive oil.</p><div class="dish-foot"><strong class="dish-price">£5.95</strong><div class="dish-controls"></div></div></div>
+          </article>
+          <article class="dish" data-item="turkish-saksuka" data-pence="645">
+            <div class="dish-copy"><h3>Turkish Saksuka</h3><p>Pan-fried aubergine and chickpeas with garlic in a rich tomato sauce.</p><div class="dish-foot"><strong class="dish-price">£6.45</strong><div class="dish-controls"></div></div></div>
+          </article>
+          <article class="dish" data-item="fattoush-salad" data-pence="645">
+            <div class="dish-copy"><h3>Fattoush Salad</h3><p>Mixed salad with tomato, crispy pitta, sumac, vinegar and olive oil.</p><div class="dish-foot"><strong class="dish-price">£6.45</strong><div class="dish-controls"></div></div></div>
+          </article>
+          </div>
+        </section>
+        <section class="category" id="sides" aria-labelledby="title-sides">
+          <h2 id="title-sides">Sides</h2>
+          <div class="dish-grid">
+          <article class="dish" data-item="fries" data-pence="245">
+            <div class="dish-copy"><h3>Fries</h3><div class="dish-foot"><strong class="dish-price">£2.45</strong><div class="dish-controls"></div></div></div>
+          </article>
+          <article class="dish" data-item="rice" data-pence="245">
+            <div class="dish-copy"><h3>Rice</h3><p>Spicy or Lebanese.</p><div class="dish-foot"><strong class="dish-price">£2.45</strong><div class="dish-controls"></div></div></div>
+          </article>
+          </div>
+        </section>
+        <section class="category" id="drinks-sauces" aria-labelledby="title-drinks-sauces">
+          <h2 id="title-drinks-sauces">Drinks &amp; sauces</h2>
+          <div class="dish-grid">
+          <article class="dish" data-item="cans" data-pence="145">
+            <div class="dish-copy"><h3>Cans</h3><div class="dish-foot"><strong class="dish-price">£1.45</strong><div class="dish-controls"></div></div></div>
+          </article>
+          <article class="dish" data-item="water-bottle" data-pence="99">
+            <div class="dish-copy"><h3>Water Bottle</h3><div class="dish-foot"><strong class="dish-price">£0.99</strong><div class="dish-controls"></div></div></div>
+          </article>
+          <article class="dish" data-item="sauce-tubs" data-pence="50">
+            <div class="dish-copy"><h3>Sauce Tubs</h3><p>Spicy, garlic mayo, mayo, BBQ, ketchup, chilli, lemon &amp; herb or burger sauce.</p><div class="dish-foot"><strong class="dish-price">£0.50</strong><div class="dish-controls"></div></div></div>
+          </article>
+          </div>
+        </section>
+        </div>
+      </div>
+      <aside id="basket" tabindex="-1" aria-labelledby="basket-title"><h2 id="basket-title">Your basket</h2>
         <div id="basket-lines"></div>
         <div id="total-row" class="total"><span id="total-label">Subtotal</span><strong id="total">£0.00</strong></div>
+        <p class="allergy">Have a food allergy? <a href="tel:+441163602334">Speak to the grill</a> before ordering.</p>
+        <p id="offer-help" hidden>For boxes 1–6, ask when you call whether the £8.99 midweek in-store offer applies to your collection.</p>
         <div id="order-form" hidden>
           <label for="customer">Collection name</label><input id="customer" maxlength="80" autocomplete="name">
           <label for="pickup-time">Collection time</label><select id="pickup-time"></select>
@@ -38,12 +168,13 @@
           <button id="pay" type="button" class="primary" disabled>Pay securely</button>
           <button type="button" id="edit" class="secondary">Edit order</button>
         </div>
-        <div id="phone-panel" hidden><a class="primary" href="tel:+441163602334">Call the grill to order</a></div>
+        <div id="phone-panel"><p id="phone-help">Call to confirm your choices, price and collection time.</p><a class="primary" href="tel:+441163602334">Call the grill to order</a></div>
         <p id="message" role="status" aria-live="polite"></p>
         <div id="after" hidden></div>
       </aside>
     </div>
   </main>
+  <button type="button" id="basket-shortcut" hidden><span>View basket <b id="basket-count"></b></span><strong id="basket-amount"></strong></button>
   <footer class="wrap"><a href="/">LEB EATS home</a><a href="tel:+441163602334">0116 360 2334</a></footer>
 </body>
 </html>

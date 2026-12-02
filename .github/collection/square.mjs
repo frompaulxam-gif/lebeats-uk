@@ -9,7 +9,7 @@ export function connection(env) {
   if (env.ACCEPT_PAYMENTS !== 'true' || !env.SQUARE_ACCESS_TOKEN || !env.SQUARE_APPLICATION_ID ||
       !env.SQUARE_LOCATION_ID || !env.SQUARE_ITEM_MAP) return null;
   const mapping = JSON.parse(env.SQUARE_ITEM_MAP);
-  const items = dishes.filter(item => typeof mapping[item.key] === 'string' && mapping[item.key].trim())
+  const items = dishes.filter(item => !item.needsChoices && typeof mapping[item.key] === 'string' && mapping[item.key].trim())
     .map(item => ({...item, variation: mapping[item.key]}));
   const prep = Number(env.PREP_MINUTES), capacity = Number(env.ORDERS_PER_SLOT);
   if (!items.length || new Set(items.map(i => i.variation)).size !== items.length ||
@@ -51,7 +51,7 @@ export async function liveMenu(env, config) {
     const variation = variations.get(item.variation), data = variation?.item_variation_data;
     const parent = parents.get(data?.item_id);
     if (!data || !present(variation,loc) || !present(parent,loc) || parent.item_data?.is_archived || data.sellable === false) continue;
-    // This menu contains fixed platters. Never silently drop a required choice.
+    // Required catalogue choices need an orderable selection interface.
     const infos = (parent.item_data?.modifier_list_info || []).filter(m => m.enabled !== false);
     if (infos.length) {
       const lists = await square(env,'/catalog/batch-retrieve',{object_ids:infos.map(i => i.modifier_list_id)});

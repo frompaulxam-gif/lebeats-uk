@@ -4,7 +4,13 @@ const money = pence => new Intl.NumberFormat('en-GB',{style:'currency',currency:
 const time = value => new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'}).format(new Date(value));
 const phone = 'tel:+441163602334';
 const basketKey = 'leb.collection.basket.v1';
-let menu = {items:[],slots:[],open:false};
+const dishes = Array.from(document.querySelectorAll('[data-item]'), article => ({
+  key: article.dataset.item,
+  name: article.querySelector('h3').textContent,
+  pence: Number(article.dataset.pence),
+  article
+}));
+let menu = {items:dishes, slots:[], open:false};
 let quantities = {};
 try {
   const saved=JSON.parse(sessionStorage.getItem(basketKey));
@@ -44,77 +50,164 @@ document.addEventListener('visibilitychange',()=>measure('view'));
 document.addEventListener('click',event=>{if(event.isTrusted && event.target.closest('a[href^="tel:"]')) measure('call');});
 function saveBasket() { try {sessionStorage.setItem(basketKey,JSON.stringify(quantities));} catch {} }
 function lines() {return menu.items.filter(i=>quantities[i.key]>0).map(i=>({key:i.key,quantity:quantities[i.key]}));}
-function change(key,delta) {
-  if(stage!=='basket') return;
-  const item=menu.items.find(i=>i.key===key);
-  quantities[key]=Math.max(0,Math.min(Math.min(item.available??10,10),(quantities[key]||0)+delta));
-  if(delta>0) measure('basket');
-  saveBasket();message('');draw();
-  const next=$('items').querySelector('[data-key="'+key+'"][data-delta="'+delta+'"]:not(:disabled)') ||
-    $('items').querySelector('[data-key="'+key+'"]:not(:disabled)');
-  next?.focus({preventScroll:true});
+function change(key, delta, fromBasket=false) {
+  if (stage !== 'basket') return;
+  const item = menu.items.find(i => i.key === key);
+  const limit = Math.min(item.available ?? 10, 10);
+  quantities[key] = Math.max(0, Math.min(limit, (quantities[key] || 0) + delta));
+  if (delta > 0) measure('basket');
+  saveBasket();
+  message('');
+  draw();
+  if (fromBasket) {
+    ($('basket-lines').querySelector('button') || $('basket')).focus({preventScroll:true});
+  } else {
+    const controls = item.article.querySelector('.dish-controls');
+    const next = controls.querySelector('[data-delta="'+delta+'"]:not(:disabled)') ||
+      controls.querySelector('button:not(:disabled)');
+    next?.focus({preventScroll:true});
+  }
 }
-function qtyButton(item,delta,label) {
-  const b=el('button',label);b.type='button';b.dataset.key=item.key;b.dataset.delta=String(delta);
-  b.setAttribute('aria-label',(delta>0?'Add one ':'Remove one ')+item.name);
-  b.disabled=stage!=='basket'||(delta>0 && quantities[item.key]>=Math.min(item.available??10,10));
-  b.addEventListener('click',()=>change(item.key,delta));return b;
+function qtyButton(item, delta, label) {
+  const button = el('button', label);
+  button.type = 'button';
+  button.dataset.delta = String(delta);
+  button.setAttribute('aria-label', (delta > 0 ? 'Add one ' : 'Remove one ') + item.name);
+  button.disabled = stage !== 'basket' || (delta > 0 && quantities[item.key] >= Math.min(item.available ?? 10, 10));
+  button.addEventListener('click', () => change(item.key, delta));
+  return button;
 }
 function draw() {
-  const items=$('items'),basket=$('basket-lines');items.replaceChildren();basket.replaceChildren();
-  let subtotal=0;
-  for(const item of menu.items) {
-    const n=quantities[item.key] || 0;
-    const article=el('article',undefined,'dish');
-    const foot=el('div',undefined,'dish-foot');
-    foot.append(el('strong',money(item.pence)));
-    if(n) {
-      const step=el('div',undefined,'step');
-      step.append(qtyButton(item,-1,'−'),el('span',String(n),'count'),qtyButton(item,1,'+'));
-      foot.append(step);
-      const line=el('div',undefined,'basket-line');
-      line.append(el('span',n+' × '+item.name),el('strong',money(n*item.pence)));
-      basket.append(line);subtotal+=n*item.pence;
-    } else {
-      const b=qtyButton(item,1,'Add +');b.className='add';foot.append(b);
+  const basket = $('basket-lines');
+  basket.replaceChildren();
+  let subtotal = 0, count = 0, needsPhone = false, hasOfferBox = false;
+  for (const item of menu.items) {
+    const quantity = quantities[item.key] || 0;
+    const controls = item.article.querySelector('.dish-controls');
+    const state = [quantity, stage, item.available, item.phoneOnly].join('/');
+    item.article.querySelector('.dish-price').textContent = money(item.pence);
+    if (controls.dataset.state !== state) {
+      controls.dataset.state = state;
+      controls.replaceChildren();
+      if (item.phoneOnly) controls.append(el('span', 'Phone order', 'phone-only'));
+      if (quantity) {
+        const step = el('div', undefined, 'step');
+        step.append(qtyButton(item,-1,'−'), el('span',String(quantity),'count'), qtyButton(item,1,'+'));
+        controls.append(step);
+      } else {
+        const button = qtyButton(item,1,'Add +');
+        button.className = 'add';
+        controls.append(button);
+      }
     }
-    article.append(el('h3',item.name),el('p',item.description),foot);items.append(article);
+    if (!quantity) continue;
+    count += quantity;
+    subtotal += quantity * item.pence;
+    needsPhone ||= item.phoneOnly;
+    hasOfferBox ||= /^leb-box-[1-6]$/.test(item.key);
+    const line = el('div', undefined, 'basket-line');
+    const name = el('span', quantity+' × '+item.name);
+    if (item.phoneOnly) name.append(el('small','Phone order','line-status'));
+    line.append(name, el('strong', money(quantity*item.pence)));
+    if (stage === 'basket') {
+      const remove = el('button', '×', 'remove');
+      remove.type = 'button';
+      remove.setAttribute('aria-label','Remove '+item.name+' from basket');
+      remove.addEventListener('click', () => change(item.key,-quantity,true));
+      line.append(remove);
+    }
+    basket.append(line);
   }
-  if(!menu.items.length) items.append(el('p','No platters are available for online collection at the moment.'));
-  if(!subtotal) basket.append(el('p','Choose a platter to add it here.'));
-  $('total-label').textContent=quote&&stage!=='basket'?'Order total':'Subtotal';
-  $('total').textContent=money(quote&&stage!=='basket'?quote.amount:subtotal);
-  const canOrder=menu.open && menu.slots?.length && menu.items.length;
-  $('order-form').hidden=stage!=='basket'||!canOrder||!subtotal;
-  $('phone-panel').hidden=stage!=='basket'||Boolean(canOrder);
-  $('pay-panel').hidden=stage!=='card';
+  if (!count) basket.append(el('p','Add something from the menu to start your order.','empty'));
+  const quoted = quote && stage !== 'basket';
+  $('total-label').textContent = quoted ? 'Order total' : hasOfferBox && (!menu.open || needsPhone) ? 'Regular price subtotal' : 'Subtotal';
+  $('offer-help').hidden = stage !== 'basket' || !hasOfferBox || (menu.open && !needsPhone);
+  $('total').textContent = money(quoted ? quote.amount : subtotal);
+  const canPay = menu.open && menu.slots.length && !needsPhone && menu.items.some(i => !i.phoneOnly);
+  $('order-form').hidden = stage !== 'basket' || !canPay || !count;
+  $('phone-panel').hidden = stage !== 'basket' || Boolean(canPay);
+  $('phone-help').textContent = 'Call with your basket to confirm your choices, price and collection time.';
+  if (needsPhone && menu.slots.length && menu.items.some(i => !i.phoneOnly)) {
+    $('phone-help').textContent = 'Call for the whole basket, or remove the items marked “Phone order” to pay online.';
+  }
+  $('pay-panel').hidden = stage !== 'card';
+  $('basket-count').textContent = String(count);
+  $('basket-amount').textContent = money(subtotal);
+  $('basket-shortcut').hidden = !count || stage !== 'basket';
 }
 async function loadMenu() {
-  try {menu=await request('/menu');}
-  catch {
-    let items=[];
-    try {items=await (await fetch('./menu.json')).json();} catch {}
-    menu={open:false,items,slots:[]};
-  }
-  if(menu.open && ['lebeats.uk','www.lebeats.uk'].includes(location.hostname) && menu.environment!=='production') menu.open=false;
-  menu.slots??=[];
-  for(const key of Object.keys(quantities)) {
-    const item=menu.items.find(i=>i.key===key);
-    if(!item||!Number.isInteger(quantities[key])||quantities[key]<1) delete quantities[key];
-    else quantities[key]=Math.min(quantities[key],item.available??10,10);
+  let response;
+  try { response = await request('/menu'); } catch { response = {}; }
+  let open = response.open === true;
+  if (open && ['lebeats.uk','www.lebeats.uk'].includes(location.hostname) && response.environment !== 'production') open = false;
+  const live = new Map((response.items || []).map(item => [item.key,item]));
+  menu = {...response, open, slots:response.slots || [], items:dishes.map(dish => {
+    const match = open && live.get(dish.key);
+    return {...dish, pence:match ? match.pence : dish.pence, available:match?.available, phoneOnly:open && !match};
+  })};
+  for (const key of Object.keys(quantities)) {
+    const item = menu.items.find(i => i.key === key);
+    if (!item || !Number.isInteger(quantities[key]) || quantities[key] < 1) delete quantities[key];
+    else quantities[key] = Math.min(quantities[key], item.available ?? 10, 10);
   }
   saveBasket();
-  const status=$('availability');status.replaceChildren();
-  if(menu.open && menu.slots.length && menu.items.length) status.textContent='Order online and choose an available collection time below.';
-  else {
-    status.append(menu.open?'Online collection is unavailable at the moment. ':'Online payments are not open yet. ');
-    const call=el('a','Call 0116 360 2334 to order');call.href=phone;status.append(call,'.');
+  const status = $('availability');
+  status.replaceChildren();
+  if (open && menu.slots.length && menu.items.some(i => !i.phoneOnly)) {
+    status.textContent = menu.items.some(i => i.phoneOnly)
+      ? 'Items marked “Phone order” can be requested by calling the grill. For other items, choose a collection time at checkout.'
+      : 'Choose your food, then pick a collection time at checkout.';
+  } else {
+    status.append('For collection, build your basket and ');
+    const call = el('a','call 0116 360 2334 to order');
+    call.href = phone;
+    status.append(call,'.');
   }
-  const select=$('pickup-time'),old=select.value;
-  select.replaceChildren(new Option('Choose a time',''),...menu.slots.map(s=>new Option(time(s),s)));
-  if(menu.slots.includes(old)) select.value=old;
+  const select = $('pickup-time'), old = select.value;
+  select.replaceChildren(new Option('Choose a time',''), ...menu.slots.map(s => new Option(time(s),s)));
+  if (menu.slots.includes(old)) select.value = old;
   draw();
 }
+$('basket-shortcut').addEventListener('click', () => {
+  $('basket').scrollIntoView({block:'start'});
+  $('basket').focus({preventScroll:true});
+});
+const shortcut = $('basket-shortcut');
+new IntersectionObserver(entries => {
+  shortcut.classList.toggle('at-basket', entries[0].isIntersecting);
+}).observe($('basket-title'));
+const navigation = document.querySelector('.categories');
+navigation.addEventListener('click', event => {
+  const link = event.target.closest('a');
+  if (link && location.hash.startsWith('#check=')) {
+    event.preventDefault();
+    document.querySelector(link.hash)?.scrollIntoView();
+  }
+});
+let scrollQueued = false;
+function markCategory() {
+  const top = navigation.getBoundingClientRect().height + 20;
+  const sections = Array.from(document.querySelectorAll('.category'));
+  const active = sections.filter(section => section.getBoundingClientRect().top <= top).pop() || sections[0];
+  for (const link of navigation.querySelectorAll('a')) {
+    if (link.hash !== '#'+active.id) {
+      link.removeAttribute('aria-current');
+      continue;
+    }
+    if (!link.hasAttribute('aria-current')) {
+      link.setAttribute('aria-current','location');
+      const bounds = navigation.getBoundingClientRect();
+      const pill = link.getBoundingClientRect();
+      if (pill.right > bounds.right) navigation.scrollLeft += pill.right - bounds.right + 14;
+      else if (pill.left < bounds.left) navigation.scrollLeft += pill.left - bounds.left - 14;
+    }
+  }
+  scrollQueued = false;
+}
+document.addEventListener('scroll', () => {
+  if (!scrollQueued) {scrollQueued = true; requestAnimationFrame(markCategory);}
+}, {passive:true});
+markCategory();
 async function attachCard() {
   if(!sdkPromise) {
     sdkPromise=new Promise((resolve,reject)=>{
@@ -220,5 +313,10 @@ $('pay').addEventListener('click',async()=>{
 const pending=pendingId();
 measure('view');
 if(pending) stage='result';
+for(const [key,quantity] of Object.entries(quantities)) {
+  if(!dishes.some(item=>item.key===key) || !Number.isInteger(quantity) || quantity<1) delete quantities[key];
+  else quantities[key]=Math.min(quantity,10);
+}
+draw();
 await loadMenu();
 if(pending) await checkStatus(pending);

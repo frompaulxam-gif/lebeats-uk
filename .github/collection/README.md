@@ -11,11 +11,11 @@ Configure the following bindings on the collection Worker through the [Cloudflar
 | SQUARE_APPLICATION_ID | Square application ID for the selected environment |
 | SQUARE_ACCESS_TOKEN | Server-side credential for that application and merchant |
 | SQUARE_LOCATION_ID | Exact active GBP location used on Dan’s till |
-| SQUARE_ITEM_MAP | JSON object mapping `family-four` and/or `family-six` to verified Square item **variation** IDs. Only include items Dan wants to sell. |
+| SQUARE_ITEM_MAP | JSON object mapping fixed dish keys in [the collection menu](../../order/menu.json) to verified Square item **variation** IDs. Only include items Dan wants to sell. |
 | PREP_MINUTES | Dan’s agreed kitchen lead time in whole minutes |
 | ORDERS_PER_SLOT | Dan’s agreed maximum orders per 15-minute collection slot |
 
-The Square catalogue supplies location prices, item availability, stock when tracked and the financial total including applicable taxes and offers. Confirm the mapped variations really are the published platters and that their prices, VAT and kitchen routing match Dan’s till. The first menu supports fixed platters; items with mandatory choices require a matching selection interface before listing. Collection times use the location’s Square business hours and Europe/London time. Confirm holiday closures before opening service and pause online ordering when needed.
+The Square catalogue supplies location prices, item availability, stock when tracked and the financial total including applicable taxes and offers. Confirm the mapped variations, prices, VAT and kitchen routing with Dan. The website displays every dish. Fixed dishes with confirmed variations can take online payment once activated. Dishes flagged `needsChoices`, unmapped variations and items unavailable online can be included in a phone basket. Required choices need a selection interface and verified till modifiers before online sale. Collection times use the location’s Square business hours and Europe/London time. Confirm holiday closures before opening service and pause online ordering when needed.
 
 The public Worker uses `SQUARE_ENVIRONMENT=production` and initially `ACCEPT_PAYMENTS=false` in [its configuration](./wrangler.jsonc). Pausing removes the public card form and rejects new quotes and payment submissions. Test in a separate Square Sandbox environment first. For a private physical-till trial, use a separate restricted deployment or a local checkout with Dan present. Test one agreed low-value pickup, confirm buyer and till show the same paid amount, name and collection time, verify kitchen ticket timing where applicable, mark it picked up and record/refund the test. Only then enable the public switch. The production domain blocks sandbox checkout.
 

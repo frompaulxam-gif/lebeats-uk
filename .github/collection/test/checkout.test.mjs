@@ -107,3 +107,33 @@ test('opening hours and prep lead use Leicester local time across GMT and BST',(
   assert.equal(collectionSlots(hours,15,start)[0],'2026-12-02T12:15:00.000Z');
   assert.equal(collectionSlots(hours,15,Date.parse('2026-07-01T08:00:00Z'))[0],'2026-07-01T11:15:00.000Z');
 });
+
+test('collection shows the whole menu while choices cannot be silently submitted to Square',async t=>{
+  const h=harness(t);
+  h.env.ACCEPT_PAYMENTS='false';
+  const published=(await h.request('/menu')).items;
+  assert.equal(published.length,31);
+  assert.equal(published.find(i=>i.key==='leb-box-1').pence,1095);
+  h.env.ACCEPT_PAYMENTS='true';
+  h.env.SQUARE_ITEM_MAP=JSON.stringify({'leb-box-1':'box','family-four':'v4'});
+  assert.deepEqual((await h.request('/menu')).items.map(i=>i.key),['family-four']);
+  const rejected=await h.request('/quote',{name:'Test',pickupAt:slot,items:[{key:'leb-box-1',quantity:1}]});
+  assert.equal(rejected.status,409);
+  assert.equal(h.orders.size,0);
+});
+
+test('every storefront price and photograph agrees with the collection catalogue',()=>{
+  const catalogue = JSON.parse(readFileSync(new URL('../../../order/menu.json',import.meta.url),'utf8'));
+  const page = readFileSync(new URL('../../../order/index.html',import.meta.url),'utf8');
+  const articles = [...page.matchAll(/<article\b([^>]+)>([\s\S]*?)<\/article>/g)];
+  assert.equal(articles.length,catalogue.length);
+  articles.forEach(([,attributes,body],index)=>{
+    const dish = catalogue[index];
+    assert.ok(attributes.includes('data-item="'+dish.key+'"'));
+    assert.ok(attributes.includes('data-pence="'+dish.pence+'"'));
+    assert.ok(body.includes('£'+(dish.pence/100).toFixed(2)+'</strong>'));
+    const image = body.match(/<img\b[^>]*\bsrc="([^"]+)"/)?.[1];
+    assert.equal(image,dish.image);
+    if (image) assert.ok(readFileSync(new URL('../../../'+image.slice(1),import.meta.url)).length);
+  });
+});

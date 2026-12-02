@@ -37,27 +37,33 @@
     footer { margin-top: 32px; }
     :focus-visible { outline: 2px solid #175532; outline-offset: 3px; }
   .measurement-choice {margin-top:16px;font:normal 13px/1.5 system-ui,sans-serif}.measurement-choice summary,.measurement-choice input {cursor:pointer}.measurement-choice label {display:flex;align-items:center;gap:8px;font:inherit}.measurement-choice input[type=checkbox] {width:16px;height:16px;min-height:0;padding:0}.measurement-choice p {margin:8px 0}
+    @font-face{font-family:Cooper;src:url('/assets/cooper/Cooper-Black.woff2') format('woff2');font-display:swap}
+    main{max-width:870px}.menu-cover{margin-top:20px;border-radius:12px;overflow:hidden}.menu-cover img{display:block;width:100%;height:clamp(115px,20vw,210px);object-fit:cover;object-position:center 48%}
+    h1,h2{font-family:Cooper,Georgia,serif;font-weight:400}h1{color:#780214}.collection-link{font-weight:bold}
+    .with-photo{position:relative;min-height:102px;padding-right:96px}.dish-pic{position:absolute;right:0;top:12px;width:80px;height:78px;object-fit:cover;border-radius:8px}
+    @media(max-width:500px){.with-photo{padding-right:74px}.dish-pic{width:63px;height:64px}}
   </style>
   <script defer src="/website-activity.js?v=member-clicks-1"></script>
 </head>
 <body>
   <main>
     <header><a data-measure-click="menu_header.home" href="./">LEB EATS home</a><a data-measure-click="menu_header.menu_open" href="../assets/leb-eats-printed-menu.jpg?v=20261124">View printed menu</a></header>
+    <div class="menu-cover"><img src="/assets/leb-box-spread.webp" alt="A spread of food from LEB EATS" width="1200" height="675"></div>
     <h1>LEB EATS Leicester menu</h1>
-    <p class="intro">In-store prices for Leb Boxes, charcoal grills and sides at 197 Uppingham Road, Leicester, LE5 4BQ. <a href="/order/">View collection menu</a> or call <a data-measure-click="menu_intro.call" href="tel:+441163602334">0116 360 2334</a> for collection.</p>
+    <p class="intro">In-store prices for Leb Boxes, charcoal grills and sides at 197 Uppingham Road, Leicester, LE5 4BQ. <a class="collection-link" href="/order/">Build your collection basket</a> or call <a data-measure-click="menu_intro.call" href="tel:+441163602334">0116 360 2334</a> for collection.</p>
     <nav aria-label="Menu categories"><a data-measure-click="menu_categories.category_boxes" href="#boxes">Boxes</a><a data-measure-click="menu_categories.category_charcoal_grill" href="#charcoal-grill">Charcoal grill</a><a data-measure-click="menu_categories.category_family_platters" href="#family-platters">Family platters</a><a data-measure-click="menu_categories.category_hot_starters" href="#hot-starters">Hot starters</a><a data-measure-click="menu_categories.category_cold_starters" href="#cold-starters">Cold starters</a><a data-measure-click="menu_categories.category_sides" href="#sides">Sides</a><a data-measure-click="menu_categories.category_drinks_sauces" href="#drinks-sauces">Drinks &amp; sauces</a></nav>
     <section id="boxes">
       <h2>Boxes</h2>
       <p class="midweek-menu"><strong>Midweek Special · £8.99 per LEB Box</strong><br>All day Tuesday to Thursday.</p>
       <p class="intro">Leb Boxes 1–6 include one to three sauces and a drink.</p>
       <dl>
-        <div class="dish">
-          <dt>Leb Box 1</dt>
+        <div class="dish with-photo">
+          <dt><img src="/assets/leb-box-1-480.webp" class="dish-pic" alt="" loading="lazy" width="100" height="90">Leb Box 1</dt>
           <dd class="price">Regular £10.95</dd>
           <dd class="description">Half a boneless grilled chicken with spicy or Lebanese rice, chips and salad. Extra chicken +£2.99.</dd>
         </div>
-        <div class="dish">
-          <dt>Leb Box 2</dt>
+        <div class="dish with-photo">
+          <dt><img src="/assets/leb-box-2-480.webp" class="dish-pic" alt="" loading="lazy" width="100" height="90">Leb Box 2</dt>
           <dd class="price">Regular £10.95</dd>
           <dd class="description">Mixed shish with spicy or Lebanese rice, chips and salad.</dd>
         </div>
@@ -112,8 +118,8 @@
           <dd class="price">£18.95</dd>
           <dd class="description">Four marinated lamb cutlets with grilled tomato, onion and pitta.</dd>
         </div>
-        <div class="dish">
-          <dt>Mixed Meat Grill</dt>
+        <div class="dish with-photo">
+          <dt><img src="/assets/mixed-meat-grill-480.webp" class="dish-pic" alt="" loading="lazy" width="100" height="90">Mixed Meat Grill</dt>
           <dd class="price">£19.95</dd>
           <dd class="description">Kafta, shish taouk and lamb fillet with grilled tomato and onion.</dd>
         </div>
@@ -121,7 +127,7 @@
     </section>
     <section id="family-platters">
       <h2>Family platters</h2>
-      <a href="/order/">Choose a platter for collection</a>
+      <a href="/order/#family-platters">Choose a platter for collection</a>
       <dl>
         <div class="dish">
           <dt>Family Platter · Serves 4</dt>
@@ -138,8 +144,8 @@
     <section id="hot-starters">
       <h2>Hot starters</h2>
       <dl>
-        <div class="dish">
-          <dt>Falafel</dt>
+        <div class="dish with-photo">
+          <dt><img src="/assets/menu/falafel.webp" class="dish-pic" alt="" loading="lazy" width="100" height="90">Falafel</dt>
           <dd class="price">£5.95</dd>
           <dd class="description">Crispy chickpea and broad bean bites with spices and tahini sauce.</dd>
         </div>
@@ -148,18 +154,18 @@
           <dd class="price">£6.95</dd>
           <dd class="description">Five wings with a choice of one or two sauces.</dd>
         </div>
-        <div class="dish">
-          <dt>Kibbeh</dt>
+        <div class="dish with-photo">
+          <dt><img src="/assets/menu/kibbeh.webp" class="dish-pic" alt="" loading="lazy" width="100" height="90">Kibbeh</dt>
           <dd class="price">£6.95</dd>
           <dd class="description">Crispy bulgur wheat shells filled with seasoned minced lamb and onion.</dd>
         </div>
-        <div class="dish">
-          <dt>Grilled Halloumi</dt>
+        <div class="dish with-photo">
+          <dt><img src="/assets/menu/grilled-halloumi.webp" class="dish-pic" alt="" loading="lazy" width="100" height="90">Grilled Halloumi</dt>
           <dd class="price">£6.95</dd>
           <dd class="description">Served with fresh tomato and cucumber.</dd>
         </div>
-        <div class="dish">
-          <dt>Cheese Boregi</dt>
+        <div class="dish with-photo">
+          <dt><img src="/assets/menu/cheese-boregi.webp" class="dish-pic" alt="" loading="lazy" width="100" height="90">Cheese Boregi</dt>
           <dd class="price">£6.45</dd>
           <dd class="description">Crispy filo parcels filled with mozzarella, halloumi and white cheese.</dd>
         </div>
@@ -178,8 +184,8 @@
     <section id="cold-starters">
       <h2>Cold starters</h2>
       <dl>
-        <div class="dish">
-          <dt>Hummus</dt>
+        <div class="dish with-photo">
+          <dt><img src="/assets/menu/hummus.webp" class="dish-pic" alt="" loading="lazy" width="100" height="90">Hummus</dt>
           <dd class="price">£5.95</dd>
           <dd class="description">Chickpeas blended with tahini and lemon.</dd>
         </div>
