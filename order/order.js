@@ -2,6 +2,9 @@ const api = 'https://leb-eats-collection.raspy-waterfall-454f.workers.dev';
 const $ = id => document.getElementById(id);
 const money = pence => new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(pence/100);
 const time = value => new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'}).format(new Date(value));
+const shopDay = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'});
+const dayLabel = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',weekday:'long',day:'numeric',month:'short'});
+const slotLabel = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 const phone = 'tel:+441163602334';
 const basketKey = 'leb.collection.basket.v1';
 const pickupKey = 'leb.collection.pickup.v1';
@@ -134,14 +137,18 @@ function draw() {
   $('offer-help').hidden = stage !== 'basket' || !hasOfferBox || (menu.open && !needsPhone);
   $('total').textContent = money(quoted ? quote.amount : subtotal);
   const hasTimes = $('pickup-time').options.length > 1;
-  const canPay = menu.open && hasTimes && !needsPhone && menu.items.some(i => !i.phoneOnly);
-  $('collection-time').hidden = stage !== 'basket' || !hasTimes;
+  const hasAvailableDates = hasTimes || $('pickup-date').options.length > 1;
+  const canPay = menu.open && hasAvailableDates && !needsPhone && menu.items.some(i => !i.phoneOnly);
+  $('collection-time').hidden = stage !== 'basket';
   $('pickup-label').textContent = canPay ? 'Collection time' : 'Preferred collection time';
   const lead = menu.prepMinutes || 30;
   $('pickup-help').textContent = canPay
     ? 'Choose a time at least '+lead+' minutes after payment.'
-    : 'Tell the grill your preferred time when you call. Allow at least '+lead+' minutes after payment.';
-  $('order-form').hidden = stage !== 'basket' || !canPay || !count;
+    : 'Tell the grill your preferred date and time when you call. Allow at least '+lead+' minutes after payment.';
+  if (!hasTimes) {
+    $('pickup-help').textContent = hasAvailableDates ? 'Choose another date to see collection times.' : 'Call the grill to check collection times.';
+  }
+  $('order-form').hidden = stage !== 'basket' || !canPay || !hasTimes || !count;
   $('phone-panel').hidden = stage !== 'basket' || Boolean(canPay);
   $('phone-help').textContent = 'Call with your basket to place your order and confirm the price.';
   if (needsPhone && menu.slots.length && menu.items.some(i => !i.phoneOnly)) {
@@ -161,27 +168,61 @@ function rememberPickup(value) {
     else sessionStorage.removeItem(pickupKey);
   } catch {}
 }
+function updateOptions(select, choices) {
+  const unchanged = select.options.length === choices.length && choices.every(([value,label],index) =>
+    select.options[index].value === value && select.options[index].text === label);
+  if (unchanged) return false;
+  select.replaceChildren(...choices.map(([value,label]) => new Option(label,value)));
+  return true;
+}
 function refreshTimes() {
-  const select = $('pickup-time');
-  const threshold = nowAtShop() + (menu.prepMinutes || 30)*60_000 + (menu.paymentWindowSeconds || 0)*1000;
-  const choices = menu.slots.filter(slot => Date.parse(slot) >= threshold);
-  const old = preferredPickup;
-  const changed = select.options.length !== choices.length+1 || choices.some((slot,i) => select.options[i+1].value !== slot);
-  if (changed) {
-    select.replaceChildren(new Option('Choose a time',''),...choices.map(slot => new Option(time(slot),slot)));
+  const dateSelect = $('pickup-date'), timeSelect = $('pickup-time');
+  const now = nowAtShop(), today = shopDay.format(now);
+  dateSelect.disabled = !menu.hasSchedule;
+  if (!menu.hasSchedule) {
+    const datesChanged = updateOptions(dateSelect,[[today,'Today']]);
+    const timesChanged = updateOptions(timeSelect,[['','Call for available times']]);
+    timeSelect.disabled = true;
+    return datesChanged || timesChanged;
   }
-  const stillAvailable = choices.includes(old);
-  select.value = stillAvailable ? old : '';
-  if (old && !stillAvailable && Number.isFinite(menu.serverNow)) {
+  const threshold = now + (menu.prepMinutes || 30)*60_000 + (menu.paymentWindowSeconds || 0)*1000;
+  const byDate = new Map([[today,[]]]);
+  for (const slot of menu.slots) {
+    const stamp = Date.parse(slot);
+    if (!Number.isFinite(stamp) || stamp < threshold) continue;
+    const day = shopDay.format(stamp);
+    if (!byDate.has(day)) byDate.set(day,[]);
+    byDate.get(day).push(slot);
+  }
+  const savedStamp = Date.parse(preferredPickup);
+  const preferredDay = dateSelect.value || (Number.isFinite(savedStamp) ? shopDay.format(savedStamp) : today);
+  const selectedDay = byDate.has(preferredDay) ? preferredDay : today;
+  const dates = [...byDate].map(([day,slots]) => [day,day === today ? 'Today' : dayLabel.format(Date.parse(slots[0]))]);
+  const datesChanged = updateOptions(dateSelect,dates);
+  dateSelect.value = selectedDay;
+  const slots = byDate.get(selectedDay);
+  const placeholder = slots.length ? 'Choose a time' : 'No times available today';
+  const times = [['',placeholder],...slots.map(slot => [slot,slotLabel.format(Date.parse(slot))])];
+  const timesChanged = updateOptions(timeSelect,times);
+  timeSelect.disabled = slots.length === 0;
+  if (preferredPickup && !slots.includes(preferredPickup)) {
     rememberPickup('');
     message('Your previous collection time is no longer available. Choose a later time.');
   }
-  return changed;
+  timeSelect.value = preferredPickup;
+  return datesChanged || timesChanged;
 }
+$('pickup-date').addEventListener('change',() => {
+  rememberPickup('');
+  message('');
+  refreshTimes();
+  draw();
+});
 $('pickup-time').addEventListener('change',event => {rememberPickup(event.target.value);message('');});
 function updateTimeChoices() {
-  if (stage === 'basket' && menu.slots.length && refreshTimes()) draw();
+  if (stage === 'basket' && refreshTimes()) draw();
 }
+$('pickup-date').addEventListener('focus',updateTimeChoices);
 $('pickup-time').addEventListener('focus',updateTimeChoices);
 document.addEventListener('visibilitychange',() => {if (!document.hidden) updateTimeChoices();});
 setInterval(updateTimeChoices,30_000);
@@ -192,7 +233,7 @@ async function loadMenu() {
   if (open && ['lebeats.uk','www.lebeats.uk'].includes(location.hostname) && response.environment !== 'production') open = false;
   if (Number.isFinite(response.serverNow)) serverTimeOffset = response.serverNow-Date.now();
   const live = new Map((response.items || []).map(item => [item.key,item]));
-  menu = {...response, open, slots:response.slots || [], items:dishes.map(dish => {
+  menu = {...response, open, hasSchedule:Array.isArray(response.slots), slots:response.slots || [], items:dishes.map(dish => {
     const match = open && live.get(dish.key);
     return {...dish, pence:match ? match.pence : dish.pence, available:match?.available, phoneOnly:open && !match};
   })};
@@ -385,7 +426,13 @@ $('review').addEventListener('click',async()=>{
   refreshTimes();
   const name=$('customer').value.trim(),pickupAt=$('pickup-time').value;
   if(!name){message('Enter your name for collection.');$('customer').focus();return;}
-  if(!pickupAt){message('Choose a collection time.');$('pickup-time').focus();return;}
+  if(!pickupAt){
+    draw();
+    const noTimes = $('pickup-time').disabled;
+    message(noTimes ? 'Choose another collection date.' : 'Choose a collection time.');
+    $(noTimes ? 'pickup-date' : 'pickup-time').focus();
+    return;
+  }
   measure('review');
   const basket=lines();stage='loading';draw();message('Checking your order total…');
   try {
@@ -432,7 +479,7 @@ $('pay').addEventListener('click',async()=>{
   if(stage!=='card' || !card) return;
   if (Number.isFinite(quote.payBy) && nowAtShop() > quote.payBy) {
     rememberPickup('');await edit();message('Choose a later collection time so the grill has at least 30 minutes after payment.');
-    $('pickup-time').focus();return;
+    $($('pickup-time').disabled ? 'pickup-date' : 'pickup-time').focus();return;
   }
   stage='tokenizing';$('pay').disabled=true;$('edit').disabled=true;message('Checking your card…');
   let token;

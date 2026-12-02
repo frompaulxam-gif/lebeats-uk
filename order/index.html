@@ -11,8 +11,8 @@
   <link rel="canonical" href="https://lebeats.uk/order/">
   <link rel="icon" href="/assets/logo.png">
   <link rel="stylesheet" href="./order.css?v=header-label-1">
-  <link rel="stylesheet" href="/assets/control-corners.css?v=1">
-  <script type="module" src="./order.js?v=control-corners-1"></script>
+  <link rel="stylesheet" href="/assets/control-corners.css?v=date-first-1">
+  <script type="module" src="./order.js?v=date-first-1"></script>
 </head>
 <body>
   <header class="mast"><div class="wrap top"><a href="/" class="brand" aria-label="LEB EATS home"><img src="/assets/menu/brand-mark.webp" alt="" width="60" height="52"></a><a href="/#find-us">Find the grill</a></div></header>
@@ -186,10 +186,12 @@
         <div id="total-row" class="total"><span id="total-label">Subtotal</span><strong id="total">£0.00</strong></div>
         <p class="allergy">Have a food allergy? <a href="tel:+441163602334">Speak to the grill</a> before ordering.</p>
         <p id="offer-help" hidden>For boxes 1–6, ask when you call whether the £8.99 midweek in-store offer applies to your collection.</p>
-        <div id="collection-time" hidden>
+        <div id="collection-time">
+          <label for="pickup-date">Collection date</label>
+          <select id="pickup-date" disabled><option value="">Today</option></select>
           <label id="pickup-label" for="pickup-time">Preferred collection time</label>
-          <select id="pickup-time" aria-describedby="pickup-help"><option value="">Choose a time</option></select>
-          <p id="pickup-help">Allow at least 30 minutes after payment.</p>
+          <select id="pickup-time" aria-describedby="pickup-help" disabled><option value="">Call for available times</option></select>
+          <p id="pickup-help">Call the grill to check collection times.</p>
         </div>
         <div id="order-form" hidden>
           <label for="customer">Collection name</label><input id="customer" maxlength="80" autocomplete="name">
