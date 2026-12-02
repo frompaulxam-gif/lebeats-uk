@@ -23,7 +23,6 @@ button:disabled {opacity:.55;cursor:default}
 .top>a:last-child:hover {text-decoration:underline}
 .hero-inner {display:grid;grid-template-columns:.92fr 1.08fr;align-items:stretch}
 .hero-copy {padding:clamp(25px,4vw,58px) 10px clamp(27px,3.8vw,56px) 0;align-self:center}
-.kicker {font-size:.71rem;letter-spacing:.12em;font-weight:700;margin:0}
 h1,h2 {font-family:Cooper,Georgia,serif;font-weight:400}
 h1 {font-size:clamp(49px,6.8vw,94px);letter-spacing:-.055em;line-height:.91;margin:14px 0}
 h1 span {color:#ecc685}
@@ -105,7 +104,6 @@ footer {display:flex;justify-content:space-between;gap:8px;border-top:1px solid 
   .hero-copy {padding:22px 9px 23px 16px}.hero-copy p:last-child {margin-top:11px;max-width:21ch;font-size:.8rem}
   .hero-photo {min-height:0;max-height:none;object-position:53% 50%}
   h1 {font-size:clamp(34px,8.7vw,52px);margin:10px 0}
-  .kicker {font-size:.54rem;letter-spacing:.075em}
   :root {--menu-nav-height:150px}
   .categories {width:100%;padding:6px 10px;gap:2px 3px}
   .categories a {font-size:.82rem;padding:6px 9px}
