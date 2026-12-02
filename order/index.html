@@ -10,17 +10,35 @@
   <meta name="description" content="Browse Leb Boxes, charcoal grills, family platters, mezze and sides for collection from LEB EATS on Uppingham Road, Leicester.">
   <link rel="canonical" href="https://lebeats.uk/order/">
   <link rel="icon" href="/assets/logo.png">
-  <link rel="stylesheet" href="./order.css?v=collection-times-1">
-  <script type="module" src="./order.js?v=collection-times-1"></script>
+  <link rel="stylesheet" href="./order.css?v=menu-navigation-1">
+  <script type="module" src="./order.js?v=menu-navigation-1"></script>
 </head>
 <body>
-  <header class="mast"><div class="wrap top"><a href="/" class="brand" aria-label="LEB EATS home"><img src="/assets/menu/brand-mark.webp" alt="" width="60" height="52"></a><a href="/#find-us">Find the grill <span aria-hidden="true">↗</span></a></div></header>
+  <header class="hero"><div class="wrap hero-inner">
+    <div class="hero-copy">
+      <a href="/" class="brand" aria-label="LEB EATS home"><img src="/assets/menu/brand-mark.webp" alt="" width="60" height="52"></a>
+      <h1>Collection menu<span>.</span></h1>
+      <a class="address" href="/#find-us">197 Uppingham Road<span class="address-city">, Leicester</span>&nbsp;<span aria-hidden="true">↗</span></a>
+    </div>
+    <img class="hero-photo" src="/assets/leb-box-spread.webp" srcset="/assets/leb-box-spread-small.webp 640w, /assets/leb-box-spread.webp 1200w" sizes="(max-width: 660px) 36vw, 42vw" alt="LEB EATS boxes, kibbeh and pastries laid out in takeaway trays" width="1200" height="675" fetchpriority="high">
+  </div></header>
   <main>
-    <div class="hero"><div class="wrap hero-inner"><div class="hero-copy"><p class="kicker">LEBANESE GRILL · LEICESTER</p><h1>Collection<br>menu<span>.</span></h1><p>Pick up from 197 Uppingham Road.</p></div><img class="hero-photo" src="/assets/leb-box-spread.webp" srcset="/assets/leb-box-spread-small.webp 640w, /assets/leb-box-spread.webp 1200w" sizes="(max-width: 660px) 100vw, 55vw" alt="LEB EATS boxes, kibbeh and pastries laid out in takeaway trays" width="1200" height="675" fetchpriority="high"></div></div>
-    <div class="category-bar"><nav class="wrap categories" aria-label="Menu categories"><a href="#boxes">Boxes</a><a href="#charcoal-grill">Charcoal grill</a><a href="#family-platters">Family platters</a><a href="#hot-starters">Hot starters</a><a href="#cold-starters">Cold starters</a><a href="#sides">Sides</a><a href="#drinks-sauces">Drinks &amp; sauces</a></nav></div>
+    <div class="category-bar"><div class="wrap menu-tools">
+      <button type="button" id="category-toggle" aria-expanded="false" aria-controls="menu-categories" hidden>Categories <span class="chevron" aria-hidden="true"></span></button>
+      <nav class="categories" id="menu-categories" aria-label="Menu categories"><a href="#boxes">Boxes</a><a href="#charcoal-grill">Charcoal grill</a><a href="#family-platters">Family platters</a><a href="#hot-starters">Hot starters</a><a href="#cold-starters">Cold starters</a><a href="#sides">Sides</a><a href="#drinks-sauces">Drinks &amp; sauces</a></nav>
+      <form id="menu-search" role="search" aria-label="Menu search" hidden>
+        <span class="search-icon" aria-hidden="true"></span>
+        <input id="dish-query" type="search" aria-label="Search menu" placeholder="Search menu" autocomplete="off" enterkeyhint="search">
+        <button type="button" id="clear-search" aria-label="Clear search" hidden>×</button>
+      </form>
+    </div></div>
     <div class="wrap layout">
       <div>
         <p id="availability" class="notice" role="status">For collection, call <a href="tel:+441163602334">0116 360 2334</a> to order.</p>
+        <div id="search-feedback" hidden>
+          <span id="search-count" role="status" aria-live="polite"></span>
+          <button type="button" id="show-menu" hidden>Show full menu</button>
+        </div>
         <div id="items">
         <section class="category" id="boxes" aria-labelledby="title-boxes">
           <h2 id="title-boxes">Boxes</h2><p class="section-note">Boxes 1–6 come with a drink and up to three sauces.</p><p class="midweek"><b>£8.99 in store</b> for boxes 1–6, Tuesday to Thursday. Regular menu prices are shown below.</p>
@@ -152,7 +170,7 @@
         </section>
         </div>
       </div>
-      <aside id="basket" tabindex="-1" aria-labelledby="basket-title"><h2 id="basket-title">Your basket</h2>
+      <aside id="basket" tabindex="-1" aria-labelledby="basket-title"><div class="basket-heading"><h2 id="basket-title">Your basket</h2><button id="back-to-menu" type="button" hidden>Back to menu</button></div>
         <div id="basket-lines"></div>
         <div id="total-row" class="total"><span id="total-label">Subtotal</span><strong id="total">£0.00</strong></div>
         <p class="allergy">Have a food allergy? <a href="tel:+441163602334">Speak to the grill</a> before ordering.</p>
