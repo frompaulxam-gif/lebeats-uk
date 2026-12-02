@@ -96,7 +96,7 @@ function drawDish(item, card, quantity) {
       step.append(qtyButton(item,-1,'−',card), el('span',String(quantity),'count'), qtyButton(item,1,'+',card));
       controls.append(step);
     } else {
-      const button = qtyButton(item,1,'Add +',card);
+      const button = qtyButton(item,1,'Add',card);
       button.className = 'add';
       controls.append(button);
     }
