@@ -10,35 +10,45 @@
   <meta name="description" content="Browse Leb Boxes, charcoal grills, family platters, mezze and sides for collection from LEB EATS on Uppingham Road, Leicester.">
   <link rel="canonical" href="https://lebeats.uk/order/">
   <link rel="icon" href="/assets/logo.png">
-  <link rel="stylesheet" href="./order.css?v=menu-navigation-1">
-  <script type="module" src="./order.js?v=menu-navigation-1"></script>
+  <link rel="stylesheet" href="./order.css?v=best-sellers-1">
+  <script type="module" src="./order.js?v=best-sellers-1"></script>
 </head>
 <body>
-  <header class="hero"><div class="wrap hero-inner">
-    <div class="hero-copy">
-      <a href="/" class="brand" aria-label="LEB EATS home"><img src="/assets/menu/brand-mark.webp" alt="" width="60" height="52"></a>
-      <h1>Collection menu<span>.</span></h1>
-      <a class="address" href="/#find-us">197 Uppingham Road<span class="address-city">, Leicester</span>&nbsp;<span aria-hidden="true">↗</span></a>
-    </div>
-    <img class="hero-photo" src="/assets/leb-box-spread.webp" srcset="/assets/leb-box-spread-small.webp 640w, /assets/leb-box-spread.webp 1200w" sizes="(max-width: 660px) 36vw, 42vw" alt="LEB EATS boxes, kibbeh and pastries laid out in takeaway trays" width="1200" height="675" fetchpriority="high">
-  </div></header>
+  <header class="mast"><div class="wrap top"><a href="/" class="brand" aria-label="LEB EATS home"><img src="/assets/menu/brand-mark.webp" alt="" width="60" height="52"></a><a href="/#find-us">Find the grill <span aria-hidden="true">↗</span></a></div></header>
   <main>
-    <div class="category-bar"><div class="wrap menu-tools">
-      <button type="button" id="category-toggle" aria-expanded="false" aria-controls="menu-categories" hidden>Categories <span class="chevron" aria-hidden="true"></span></button>
-      <nav class="categories" id="menu-categories" aria-label="Menu categories"><a href="#boxes">Boxes</a><a href="#charcoal-grill">Charcoal grill</a><a href="#family-platters">Family platters</a><a href="#hot-starters">Hot starters</a><a href="#cold-starters">Cold starters</a><a href="#sides">Sides</a><a href="#drinks-sauces">Drinks &amp; sauces</a></nav>
-      <form id="menu-search" role="search" aria-label="Menu search" hidden>
-        <span class="search-icon" aria-hidden="true"></span>
-        <input id="dish-query" type="search" aria-label="Search menu" placeholder="Search menu" autocomplete="off" enterkeyhint="search">
-        <button type="button" id="clear-search" aria-label="Clear search" hidden>×</button>
-      </form>
-    </div></div>
+    <div class="hero"><div class="wrap hero-inner"><div class="hero-copy"><p class="kicker">LEBANESE GRILL · LEICESTER</p><h1>Collection<br>menu<span>.</span></h1><p>Pick up from 197 Uppingham Road.</p></div><img class="hero-photo" src="/assets/leb-box-spread.webp" srcset="/assets/leb-box-spread-small.webp 640w, /assets/leb-box-spread.webp 1200w" sizes="(max-width: 660px) 100vw, 55vw" alt="LEB EATS boxes, kibbeh and pastries laid out in takeaway trays" width="1200" height="675" fetchpriority="high"></div></div>
+    <div class="category-bar"><nav class="wrap categories" aria-label="Menu categories"><a href="#best-sellers">Best sellers</a><a href="#boxes">Boxes</a><a href="#charcoal-grill" aria-label="Charcoal grill"><span class="wide-name">Charcoal grill</span><span class="short-name">Grill</span></a><a href="#family-platters" aria-label="Family platters"><span class="wide-name">Family platters</span><span class="short-name">Platters</span></a><a href="#hot-starters">Hot starters</a><a href="#cold-starters">Cold starters</a><a href="#sides">Sides</a><a href="#drinks-sauces">Drinks &amp; sauces</a></nav></div>
     <div class="wrap layout">
       <div>
-        <p id="availability" class="notice" role="status">For collection, call <a href="tel:+441163602334">0116 360 2334</a> to order.</p>
-        <div id="search-feedback" hidden>
-          <span id="search-count" role="status" aria-live="polite"></span>
-          <button type="button" id="show-menu" hidden>Show full menu</button>
+        <div class="menu-tools">
+          <p id="availability" class="notice" role="status">For collection, call <a href="tel:+441163602334">0116 360 2334</a> to order.</p>
+          <button class="find-toggle" id="find-toggle" type="button" aria-expanded="false" aria-controls="menu-search" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg> Find a dish</button>
         </div>
+        <div id="menu-search" role="search" hidden>
+          <label for="find-dish">Search the menu</label>
+          <input id="find-dish" type="search" autocomplete="off" placeholder="Dish or ingredient">
+          <p id="search-count" role="status"></p><ul id="dish-matches"></ul>
+        </div>
+        <section class="category featured" id="best-sellers" aria-labelledby="title-best-sellers">
+          <div class="featured-heading"><h2 id="title-best-sellers">Best sellers</h2><div class="rail-buttons" hidden>
+            <button type="button" id="featured-prev" aria-label="Previous best seller" aria-controls="featured-list">Prev</button>
+            <button type="button" id="featured-next" aria-label="Next best seller" aria-controls="featured-list">Next</button>
+          </div></div>
+          <ul class="featured-list" id="featured-list">
+            <li class="featured-dish" data-featured="leb-box-1">
+              <img src="/assets/leb-box-1-480.webp" srcset="/assets/leb-box-1-480.webp 480w, /assets/leb-box-1-960.webp 960w" sizes="(max-width:660px) 68vw, 260px" width="480" height="360" alt="">
+              <div class="featured-copy"><h3>Leb Box 1</h3><p>Grilled chicken, rice, chips and salad.</p><div class="dish-foot"><strong class="dish-price">£10.95</strong><div class="dish-controls"></div></div></div>
+            </li>
+            <li class="featured-dish" data-featured="leb-box-2">
+              <img src="/assets/leb-box-2-480.webp" srcset="/assets/leb-box-2-480.webp 480w, /assets/leb-box-2-960.webp 960w" sizes="(max-width:660px) 68vw, 260px" width="480" height="360" alt="">
+              <div class="featured-copy"><h3>Leb Box 2</h3><p>Mixed shish, rice, chips and salad.</p><div class="dish-foot"><strong class="dish-price">£10.95</strong><div class="dish-controls"></div></div></div>
+            </li>
+            <li class="featured-dish" data-featured="mixed-meat-grill">
+              <img src="/assets/mixed-meat-grill-480.webp" srcset="/assets/mixed-meat-grill-480.webp 480w, /assets/mixed-meat-grill-960.webp 960w" sizes="(max-width:660px) 68vw, 260px" width="480" height="360" alt="">
+              <div class="featured-copy"><h3>Mixed Meat Grill</h3><p>Kafta, chicken shish and lamb fillet.</p><div class="dish-foot"><strong class="dish-price">£19.95</strong><div class="dish-controls"></div></div></div>
+            </li>
+          </ul>
+        </section>
         <div id="items">
         <section class="category" id="boxes" aria-labelledby="title-boxes">
           <h2 id="title-boxes">Boxes</h2><p class="section-note">Boxes 1–6 come with a drink and up to three sauces.</p><p class="midweek"><b>£8.99 in store</b> for boxes 1–6, Tuesday to Thursday. Regular menu prices are shown below.</p>
@@ -190,7 +200,7 @@
           <button id="pay" type="button" class="primary" disabled>Pay securely</button>
           <button type="button" id="edit" class="secondary">Edit order</button>
         </div>
-        <div id="phone-panel"><p id="phone-help">Call to confirm your choices, price and collection time.</p><a class="primary" href="tel:+441163602334">Call the grill to order</a></div>
+        <div id="phone-panel"><p id="phone-help">Allow at least 30 minutes after payment. Call to confirm your choices, price and collection time.</p><a class="primary" href="tel:+441163602334">Call the grill to order</a></div>
         <p id="message" role="status" aria-live="polite"></p>
         <div id="after" hidden></div>
       </aside>

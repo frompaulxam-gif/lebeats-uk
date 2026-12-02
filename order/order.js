@@ -13,7 +13,8 @@ const dishes = Array.from(document.querySelectorAll('[data-item]'), article => (
   key: article.dataset.item,
   name: article.querySelector('h3').textContent,
   pence: Number(article.dataset.pence),
-  article
+  article,
+  featured: document.querySelector('[data-featured="'+article.dataset.item+'"]')
 }));
 let menu = {items:dishes, slots:[], open:false};
 let quantities = {};
@@ -55,7 +56,7 @@ document.addEventListener('visibilitychange',()=>measure('view'));
 document.addEventListener('click',event=>{if(event.isTrusted && event.target.closest('a[href^="tel:"]')) measure('call');});
 function saveBasket() { try {sessionStorage.setItem(basketKey,JSON.stringify(quantities));} catch {} }
 function lines() {return menu.items.filter(i=>quantities[i.key]>0).map(i=>({key:i.key,quantity:quantities[i.key]}));}
-function change(key, delta, fromBasket=false) {
+function change(key, delta, fromBasket=false, origin=null) {
   if (stage !== 'basket') return;
   const item = menu.items.find(i => i.key === key);
   const limit = Math.min(item.available ?? 10, 10);
@@ -67,20 +68,39 @@ function change(key, delta, fromBasket=false) {
   if (fromBasket) {
     ($('basket-lines').querySelector('button') || $('basket')).focus({preventScroll:true});
   } else {
-    const controls = item.article.querySelector('.dish-controls');
+    const controls = (origin || item.article).querySelector('.dish-controls');
     const next = controls.querySelector('[data-delta="'+delta+'"]:not(:disabled)') ||
       controls.querySelector('button:not(:disabled)');
     next?.focus({preventScroll:true});
   }
 }
-function qtyButton(item, delta, label) {
+function qtyButton(item, delta, label, card) {
   const button = el('button', label);
   button.type = 'button';
   button.dataset.delta = String(delta);
-  button.setAttribute('aria-label', (delta > 0 ? 'Add one ' : 'Remove one ') + item.name);
-  button.disabled = stage !== 'basket' || (delta > 0 && quantities[item.key] >= Math.min(item.available ?? 10, 10));
-  button.addEventListener('click', () => change(item.key, delta));
+  button.setAttribute('aria-label', (delta > 0 ? 'Add one ' : 'Remove one ') + item.name + (card === item.featured ? ' from best sellers' : ''));
+  button.disabled = stage !== 'basket' || (delta > 0 && (quantities[item.key] || 0) >= Math.min(item.available ?? 10, 10));
+  button.addEventListener('click', () => change(item.key, delta, false, card));
   return button;
+}
+function drawDish(item, card, quantity) {
+  const controls = card.querySelector('.dish-controls');
+  const state = [quantity, stage, item.available, item.phoneOnly].join('/');
+  card.querySelector('.dish-price').textContent = money(item.pence);
+  if (controls.dataset.state !== state) {
+    controls.dataset.state = state;
+    controls.replaceChildren();
+    if (item.phoneOnly) controls.append(el('span', 'Phone order', 'phone-only'));
+    if (quantity) {
+      const step = el('div', undefined, 'step');
+      step.append(qtyButton(item,-1,'−',card), el('span',String(quantity),'count'), qtyButton(item,1,'+',card));
+      controls.append(step);
+    } else {
+      const button = qtyButton(item,1,'Add +',card);
+      button.className = 'add';
+      controls.append(button);
+    }
+  }
 }
 function draw() {
   const basket = $('basket-lines');
@@ -88,23 +108,8 @@ function draw() {
   let subtotal = 0, count = 0, needsPhone = false, hasOfferBox = false;
   for (const item of menu.items) {
     const quantity = quantities[item.key] || 0;
-    const controls = item.article.querySelector('.dish-controls');
-    const state = [quantity, stage, item.available, item.phoneOnly].join('/');
-    item.article.querySelector('.dish-price').textContent = money(item.pence);
-    if (controls.dataset.state !== state) {
-      controls.dataset.state = state;
-      controls.replaceChildren();
-      if (item.phoneOnly) controls.append(el('span', 'Phone order', 'phone-only'));
-      if (quantity) {
-        const step = el('div', undefined, 'step');
-        step.append(qtyButton(item,-1,'−'), el('span',String(quantity),'count'), qtyButton(item,1,'+'));
-        controls.append(step);
-      } else {
-        const button = qtyButton(item,1,'Add +');
-        button.className = 'add';
-        controls.append(button);
-      }
-    }
+    drawDish(item,item.article,quantity);
+    if (item.featured) drawDish(item,item.featured,quantity);
     if (!quantity) continue;
     count += quantity;
     subtotal += quantity * item.pence;
@@ -135,13 +140,14 @@ function draw() {
   const lead = menu.prepMinutes || 30;
   $('pickup-help').textContent = canPay
     ? 'Choose a time at least '+lead+' minutes after payment.'
-    : 'Allow at least '+lead+' minutes after payment. The grill will confirm your time when you call.';
+    : 'Tell the grill your preferred time when you call. Allow at least '+lead+' minutes after payment.';
   $('order-form').hidden = stage !== 'basket' || !canPay || !count;
   $('phone-panel').hidden = stage !== 'basket' || Boolean(canPay);
-  $('phone-help').textContent = 'Call with your basket to confirm your choices, price and collection time.';
+  $('phone-help').textContent = 'Call with your basket to place your order and confirm the price.';
   if (needsPhone && menu.slots.length && menu.items.some(i => !i.phoneOnly)) {
     $('phone-help').textContent = 'Call for the whole basket, or remove the items marked “Phone order” to pay online.';
   }
+  if (!hasTimes) $('phone-help').textContent += ' Allow at least '+lead+' minutes after payment.';
   $('pay-panel').hidden = stage !== 'card';
   $('basket-count').textContent = String(count);
   $('basket-amount').textContent = money(subtotal);
@@ -203,7 +209,7 @@ async function loadMenu() {
       ? 'Items marked “Phone order” can be requested by calling the grill. For other items, choose a collection time at checkout.'
       : 'Choose your food, then pick a collection time at checkout.';
   } else {
-    status.append('For collection, ');
+    status.append('For collection, build your basket and ');
     const call = el('a','call 0116 360 2334 to order');
     call.href = phone;
     status.append(call,'.');
@@ -211,85 +217,96 @@ async function loadMenu() {
   refreshTimes();
   draw();
 }
-const toolbar = document.querySelector('.menu-tools');
-const bar = document.querySelector('.category-bar');
-const navigation = $('menu-categories');
-const categoryToggle = $('category-toggle');
-const query = $('dish-query');
+const navigation = document.querySelector('.categories');
+const bar = navigation.parentElement;
 const sections = Array.from(document.querySelectorAll('.category'));
-const categoryLinks = Array.from(navigation.querySelectorAll('a'));
-const searchable = sections.map(section => ({
-  section,
-  entries:Array.from(section.querySelectorAll('[data-item]'),article => ({
-    article,
-    words:[section.querySelector('h2').textContent,article.querySelector('h3').textContent,
-      article.querySelector('.dish-copy p')?.textContent || ''].join(' ').toLowerCase()
-  }))
-}));
-toolbar.classList.add('enhanced');
-categoryToggle.hidden = false;
-$('menu-search').hidden = false;
-function closeCategories(restoreFocus=false) {
-  if (categoryToggle.getAttribute('aria-expanded') !== 'true') return;
-  categoryToggle.setAttribute('aria-expanded','false');
-  if (restoreFocus) categoryToggle.focus({preventScroll:true});
+const links = Array.from(navigation.querySelectorAll('a'));
+const featuredList = $('featured-list');
+const previousDish = $('featured-prev');
+const nextDish = $('featured-next');
+function updateRail() {
+  const maximum = featuredList.scrollWidth - featuredList.clientWidth;
+  previousDish.parentElement.hidden = maximum <= 2;
+  previousDish.disabled = featuredList.scrollLeft <= 2;
+  nextDish.disabled = featuredList.scrollLeft >= maximum - 2;
 }
-categoryToggle.addEventListener('click',() => {
-  const expanded = categoryToggle.getAttribute('aria-expanded') === 'true';
-  categoryToggle.setAttribute('aria-expanded',String(!expanded));
+function moveRail(direction) {
+  const first = featuredList.children[0], second = featuredList.children[1];
+  const distance = second.offsetLeft - first.offsetLeft;
+  featuredList.scrollBy({left:direction * distance,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+}
+previousDish.addEventListener('click',() => moveRail(-1));
+nextDish.addEventListener('click',() => moveRail(1));
+featuredList.addEventListener('scroll',updateRail,{passive:true});
+new ResizeObserver(updateRail).observe(featuredList);
+
+const findToggle = $('find-toggle'), searchPanel = $('menu-search'), searchInput = $('find-dish');
+findToggle.hidden = false;
+function closeSearch() {
+  searchPanel.hidden = true;
+  findToggle.setAttribute('aria-expanded','false');
+}
+findToggle.addEventListener('click',() => {
+  if (!searchPanel.hidden) return closeSearch();
+  searchPanel.hidden = false;
+  findToggle.setAttribute('aria-expanded','true');
+  searchInput.focus();
 });
-document.addEventListener('click',event => {
-  if (!navigation.contains(event.target) && !categoryToggle.contains(event.target)) closeCategories();
+searchPanel.addEventListener('keydown',event => {
+  if (event.key === 'Escape') {closeSearch();findToggle.focus();}
 });
-toolbar.addEventListener('focusout',event => {
-  if (event.relatedTarget && !navigation.contains(event.relatedTarget) && event.relatedTarget !== categoryToggle) closeCategories();
-});
-toolbar.addEventListener('keydown',event => {
-  if (event.key === 'Escape' && categoryToggle.getAttribute('aria-expanded') === 'true') {
-    event.preventDefault();closeCategories(true);
+searchInput.addEventListener('input',() => {
+  const terms = searchInput.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const results = $('dish-matches');
+  results.replaceChildren();
+  const matches = terms.length ? dishes.filter(dish => {
+    const description = dish.article.querySelector('p')?.textContent || '';
+    const category = dish.article.closest('section').querySelector('h2').textContent;
+    const searchable = [dish.name,description,category].join(' ').toLowerCase();
+    return terms.every(term => searchable.includes(term));
+  }) : [];
+  $('search-count').textContent = !terms.length ? '' : matches.length ? matches.length + (matches.length === 1 ? ' dish found' : ' dishes found') : 'No dishes found. Try another name or ingredient.';
+  for (const dish of matches) {
+    const result = el('button',dish.name);
+    result.type = 'button';
+    result.addEventListener('click',() => {
+      closeSearch();
+      const heading = dish.article.querySelector('h3');
+      heading.tabIndex = -1;
+      dish.article.scrollIntoView({block:'start'});
+      heading.focus({preventScroll:true});
+    });
+    const row = el('li');
+    row.append(result);
+    results.append(row);
   }
 });
-function filterMenu(scrollToResults=true) {
-  const words = query.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  let count = 0;
-  for (const group of searchable) {
-    let inSection = 0;
-    for (const {article,words:description} of group.entries) {
-      const match = words.every(word => description.includes(word));
-      article.hidden = !match;
-      if (match) inSection++;
-    }
-    group.section.hidden = inSection === 0;
-    count += inSection;
-  }
-  const searching = words.length > 0;
-  $('clear-search').hidden = !query.value;
-  $('search-feedback').hidden = !searching;
-  $('show-menu').hidden = count !== 0;
-  $('search-count').textContent = searching ? (count ? count+' '+(count === 1 ? 'dish found' : 'dishes found') : 'No dishes match your search.') : '';
-  if (scrollToResults && bar.getBoundingClientRect().top <= 1) {
-    (searching ? $('search-feedback') : $('items')).scrollIntoView({block:'start'});
+let browsingPosition = null;
+const shortcut = $('basket-shortcut');
+shortcut.addEventListener('click',() => {
+  browsingPosition = window.scrollY;
+  $('basket').scrollIntoView({block:'start'});
+  $('basket').focus({preventScroll:true});
+});
+$('back-to-menu').addEventListener('click',() => {
+  const link = navigation.querySelector('[aria-current]') || links[0];
+  if (browsingPosition === null) {
+    const target = sections.find(section => '#'+section.id === location.hash) || sections[0];
+    target.scrollIntoView({block:'start'});
+  } else {
+    window.scrollTo(0,browsingPosition);
   }
   markCategory();
-}
-query.addEventListener('input',() => filterMenu());
-$('menu-search').addEventListener('submit',event => {
-  event.preventDefault();
-  query.blur();
-  (query.value.trim() ? $('search-feedback') : $('items')).scrollIntoView({block:'start'});
+  (navigation.querySelector('[aria-current]') || link).focus({preventScroll:true});
+  browsingPosition = null;
 });
-function clearSearch() {
-  query.value = '';
-  filterMenu();
-  query.focus({preventScroll:true});
-}
-$('clear-search').addEventListener('click',clearSearch);
-$('show-menu').addEventListener('click',clearSearch);
+new IntersectionObserver(entries => {
+  shortcut.classList.toggle('at-basket',entries[0].isIntersecting);
+},{rootMargin:'0px 0px -64px 0px'}).observe($('basket'));
 navigation.addEventListener('click',event => {
   const link = event.target.closest('a');
   if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  if (query.value) {query.value='';filterMenu(false);}
-  closeCategories();
+  closeSearch();
   const section = document.getElementById(link.hash.slice(1));
   if (location.hash.startsWith('#check=')) {
     event.preventDefault();
@@ -299,54 +316,35 @@ navigation.addEventListener('click',event => {
   heading.tabIndex = -1;
   heading.focus({preventScroll:true});
 });
-window.addEventListener('hashchange',() => {
-  if (query.value && sections.some(section => location.hash === '#'+section.id)) {
-    query.value='';
-    filterMenu(false);
-    document.getElementById(location.hash.slice(1)).scrollIntoView({block:'start'});
-  }
-  requestAnimationFrame(markCategory);
-});
-let menuPosition = null;
-const shortcut = $('basket-shortcut');
-shortcut.addEventListener('click',() => {
-  menuPosition = window.scrollY;
-  closeCategories();
-  $('basket').scrollIntoView({block:'start'});
-  $('basket').focus({preventScroll:true});
-});
-$('back-to-menu').addEventListener('click',() => {
-  if (menuPosition === null) {
-    (query.value.trim() ? $('search-feedback') : $('items')).scrollIntoView({block:'start'});
-  } else {
-    window.scrollTo(0,menuPosition);
-  }
-  categoryToggle.focus({preventScroll:true});
-  menuPosition = null;
-});
-new IntersectionObserver(entries => {
-  shortcut.classList.toggle('at-basket', entries[0].isIntersecting);
-},{rootMargin:'0px 0px -64px 0px'}).observe($('basket'));
-let scrollQueued = false;
+let menuNavHeight = 0, scrollQueued = false;
 function markCategory() {
-  const top = bar.offsetHeight + 18;
-  const visible = sections.filter(section => !section.hidden);
-  let active = visible.filter(section => section.getBoundingClientRect().top <= top).pop() || visible[0];
-  // A short section near the footer may never reach the sticky navigation.
-  if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2) {
-    const target = visible.find(section => '#'+section.id === location.hash && section.getBoundingClientRect().top >= top-8);
-    active = target || visible.at(-1);
+  const top = menuNavHeight + 18;
+  let active = sections.filter(section => section.getBoundingClientRect().top <= top).pop() || sections[0];
+  const atPageEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+  if (atPageEnd) {
+    const target = sections.find(section => '#'+section.id === location.hash && section.getBoundingClientRect().top >= top-8);
+    active = target || sections.at(-1);
   }
-  for (const link of categoryLinks) {
-    if (active && link.hash === '#'+active.id) link.setAttribute('aria-current','location');
+  const basketTop = $('basket').getBoundingClientRect().top;
+  const basketIsCurrent = getComputedStyle($('basket')).position === 'static' && (basketTop <= top || (atPageEnd && basketTop < window.innerHeight));
+  for (const link of links) {
+    if (!basketIsCurrent && link.hash === '#'+active.id) link.setAttribute('aria-current','location');
     else link.removeAttribute('aria-current');
   }
   scrollQueued = false;
 }
+function sizeNavigation() {
+  menuNavHeight = getComputedStyle(bar).position === 'sticky' ? bar.offsetHeight : 0;
+  document.documentElement.style.setProperty('--menu-nav-height',menuNavHeight+'px');
+  markCategory();
+}
+new ResizeObserver(sizeNavigation).observe(bar);
+window.addEventListener('resize',sizeNavigation);
+window.addEventListener('hashchange',() => requestAnimationFrame(markCategory));
 document.addEventListener('scroll',() => {
   if (!scrollQueued) {scrollQueued=true;requestAnimationFrame(markCategory);}
 },{passive:true});
-markCategory();
+sizeNavigation();
 async function attachCard() {
   if(!sdkPromise) {
     sdkPromise=new Promise((resolve,reject)=>{
