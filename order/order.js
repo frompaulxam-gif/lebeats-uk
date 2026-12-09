@@ -1,4 +1,16 @@
 const api = 'https://leb-eats-collection.raspy-waterfall-454f.workers.dev';
+const privateTrial = new URLSearchParams(location.search).get('checkout-test') === '1';
+let trialKey = '';
+if (privateTrial) {
+  const supplied = /^#trial=([a-f0-9]{64})$/.exec(location.hash);
+  if (supplied) {
+    trialKey = supplied[1];
+    try {sessionStorage.setItem('leb.privateTrial',trialKey);} catch {}
+    history.replaceState(null,'',location.pathname+location.search);
+  } else {
+    try {trialKey = sessionStorage.getItem('leb.privateTrial') || '';} catch {}
+  }
+}
 const $ = id => document.getElementById(id);
 const money = pence => new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(pence/100);
 const time = value => new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'}).format(new Date(value));
@@ -35,8 +47,9 @@ function el(tag,text,className) {
   return node;
 }
 async function request(path, body) {
-  const res=await fetch(api+path,body===undefined?{cache:'no-store'}:{
-    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'
+  const headers=privateTrial ? {Authorization:'Bearer '+trialKey} : {};
+  const res=await fetch(api+(privateTrial?'/private-trial':'')+path,body===undefined?{cache:'no-store',headers,redirect:'error'}:{
+    method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',redirect:'error'
   });
   const data=await res.json();
   if(!res.ok) { const error=new Error(data.error || 'Please try again.');error.status=res.status;throw error; }
@@ -44,6 +57,7 @@ async function request(path, body) {
 }
 const measured = new Set();
 function measure(event) {
+  if(privateTrial) return;
   if(measured.has(event) || document.visibilityState!=='visible' || navigator.globalPrivacyControl || navigator.doNotTrack==='1') return;
   try { if(localStorage.getItem('lebeats.measurement.off')==='1') return; } catch {return;}
   let source='direct';
