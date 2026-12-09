@@ -46,40 +46,56 @@ export async function liveMenu(env, config) {
       !location.capabilities?.includes('CREDIT_CARD_PROCESSING')) throw new CheckoutError(503, unavailable);
   const variations = new Map((catalog.objects || []).map(o => [o.id,o]));
   const parents = new Map((catalog.related_objects || []).map(o => [o.id,o]));
-  const items = [];
+  const candidates = [];
   for (const item of config.items) {
-    const variation = variations.get(item.variation), data = variation?.item_variation_data;
+    const variation = variations.get(item.variation);
+    const data = variation?.item_variation_data;
     const parent = parents.get(data?.item_id);
     if (!data || !present(variation,loc) || !present(parent,loc) || parent.item_data?.is_archived || data.sellable === false) continue;
-    // Required catalogue choices need an orderable selection interface.
-    const infos = (parent.item_data?.modifier_list_info || []).filter(m => m.enabled !== false);
-    if (infos.length) {
-      const lists = await square(env,'/catalog/batch-retrieve',{object_ids:infos.map(i => i.modifier_list_id)});
-      if (infos.some(info => {
-        const list = lists.objects?.find(x => x.id === info.modifier_list_id)?.modifier_list_data;
-        if (!list) return true;
-        const min = info.min_selected_modifiers >= 0 ? info.min_selected_modifiers : list.min_selected_modifiers;
-        return min > 0 || list.selection_type === 'SINGLE' && min === undefined;
-      })) continue;
-    }
     const override = data.location_overrides?.find(o => o.location_id === loc);
     const money = override?.price_money || data.price_money;
-    if (override?.sold_out || (override?.pricing_type || data.pricing_type) !== 'FIXED_PRICING' ||
-        money?.currency !== 'GBP' || !Number.isSafeInteger(money.amount) || money.amount <= 0) continue;
-    items.push({...item,pence:money.amount,tracked:override?.track_inventory ?? data.track_inventory ?? false});
+    const fixedPrice = (override?.pricing_type || data.pricing_type) === 'FIXED_PRICING' &&
+      money?.currency === 'GBP' && Number.isSafeInteger(money.amount) && money.amount > 0;
+    candidates.push({...item, pence:fixedPrice ? money.amount : item.pence, fixedPrice,
+      available:override?.sold_out ? 0 : undefined, tracked:override?.track_inventory ?? data.track_inventory ?? false,
+      modifiers:(parent.item_data?.modifier_list_info || []).filter(info => info.enabled !== false)});
   }
-  const tracked=items.filter(i=>i.tracked);
-  if(tracked.length) {
-    const inventory=await square(env,'/inventory/counts/batch-retrieve',{
-      catalog_object_ids:tracked.map(i=>i.variation),location_ids:[loc],states:['IN_STOCK']
-    });
-    for(const item of tracked) {
-      const count=inventory.counts?.find(x=>x.catalog_object_id===item.variation);
-      item.available=Math.max(0,Math.floor(Number(count?.quantity || 0)));
+
+  const tracked = candidates.filter(item => item.tracked && item.available !== 0);
+  if (tracked.length) {
+    const counts = new Map();
+    let cursor;
+    do {
+      const inventory = await square(env,'/inventory/counts/batch-retrieve',{
+        catalog_object_ids:tracked.map(item => item.variation),location_ids:[loc],states:['IN_STOCK'],
+        ...(cursor ? {cursor} : {})
+      });
+      for (const count of inventory.counts || []) counts.set(count.catalog_object_id, Number(count.quantity));
+      cursor = inventory.cursor;
+    } while (cursor);
+    for (const item of tracked) {
+      const quantity = counts.get(item.variation);
+      item.available = Number.isFinite(quantity) ? Math.max(0,Math.floor(quantity)) : 0;
     }
   }
+
+  const selectable = candidates.filter(item => item.fixedPrice && item.available !== 0);
+  const listIds = [...new Set(selectable.flatMap(item => item.modifiers.map(info => info.modifier_list_id)).filter(Boolean))];
+  const modifierLists = new Map();
+  for (let start = 0; start < listIds.length; start += 1000) {
+    const batch = await square(env,'/catalog/batch-retrieve',{object_ids:listIds.slice(start,start+1000)});
+    for (const list of batch.objects || []) {
+      if (present(list,loc)) modifierLists.set(list.id,list.modifier_list_data);
+    }
+  }
+  const items = candidates.filter(item => item.available === 0 || (item.fixedPrice && item.modifiers.every(info => {
+    const list = modifierLists.get(info.modifier_list_id);
+    if (!list) return false;
+    const min = info.min_selected_modifiers >= 0 ? info.min_selected_modifiers : list.min_selected_modifiers;
+    return !(min > 0 || list.selection_type === 'SINGLE' && min === undefined);
+  })));
   const slots = collectionSlots(location.business_hours?.periods || [], config.prep, Date.now(), paymentWindowSeconds);
-  return {items:items.filter(i=>i.available !== 0),slots};
+  return {items,slots};
 }
 export function publicItems(items = dishes) {
   return items.map(({key,name,description,pence,available}) => ({key,name,description,pence,...(available === undefined ? {} : {available})}));

@@ -11,12 +11,12 @@ const hours=[{day_of_week:'WED',start_local_time:'12:00:00',end_local_time:'22:0
 function harness(t) {
   const database=new DatabaseSync(':memory:');
   database.exec(readFileSync(new URL('../schema.sql',import.meta.url),'utf8'));
-  const db={prepare(sql){return {bind(...vars){const s=database.prepare(sql);return {
+  const db={prepare(sql){return {all:async()=>({results:database.prepare(sql).all()}),bind(...vars){const s=database.prepare(sql);return {
     first:async()=>s.get(...vars),all:async()=>({results:s.all(...vars)}),run:async()=>({meta:s.run(...vars)})
   };}};}};
   const env={DB:db,SQUARE_ACCESS_TOKEN:'fixture',SQUARE_APPLICATION_ID:'fixture',SQUARE_LOCATION_ID:'leicester',
     SQUARE_ITEM_MAP:'{"family-four":"v4"}',SQUARE_ENVIRONMENT:'sandbox',ACCEPT_PAYMENTS:'true',PREP_MINUTES:'15',ORDERS_PER_SLOT:'1'};
-  const meter={payments:0,captures:0,soldOut:false,decline:false,lost:false,authorisationLag:0,voids:0};
+  const meter={payments:0,captures:0,soldOut:false,decline:false,lost:false,authorisationLag:0,voids:0,cancelKeys:[],modifierRequests:[]};
   const orders=new Map(),payments=new Map();
   let now=start;
   t.mock.method(Date,'now',()=>now);
@@ -25,7 +25,18 @@ function harness(t) {
     assert.equal(u.hostname,'connect.squareupsandbox.com');
     let result;
     if(p.startsWith('/locations/')) result={location:{status:'ACTIVE',currency:'GBP',country:'GB',capabilities:['CREDIT_CARD_PROCESSING'],business_hours:{periods:hours}}};
-    else if(p==='/catalog/batch-retrieve') result={objects:[{id:'v4',item_variation_data:{item_id:'p4',pricing_type:'FIXED_PRICING',price_money:{currency:'GBP',amount:5995},location_overrides:[{location_id:'leicester',sold_out:meter.soldOut}]}}],related_objects:[{id:'p4',item_data:{}}]};
+    else if(p==='/catalog/batch-retrieve') {
+      if (d.include_related_objects) {
+        result=meter.catalog || {objects:[{id:'v4',item_variation_data:{item_id:'p4',pricing_type:'FIXED_PRICING',
+          price_money:{currency:'GBP',amount:5995},location_overrides:[{location_id:'leicester',sold_out:meter.soldOut}]}}],
+          related_objects:[{id:'p4',item_data:{}}]};
+      } else {
+        meter.modifierRequests.push(d.object_ids);
+        result={objects:(meter.lists || []).filter(list=>d.object_ids.includes(list.id))};
+      }
+    } else if(p==='/inventory/counts/batch-retrieve') {
+      result=d.cursor ? {counts:meter.moreCounts} : {counts:meter.counts || [],cursor:meter.moreCounts?'second':undefined};
+    }
     else if(p==='/orders') {
       const order={...d.order,id:'order-'+orders.size,total_money:{amount:5995,currency:'GBP'}};
       orders.set(order.id,order);result={order};
@@ -37,12 +48,19 @@ function harness(t) {
     } else if(p.startsWith('/orders/')) result={order:orders.get(p.split('/')[2])};
     else if(p==='/payments' && init.method==='POST') {
       meter.payments++;assert.equal(d.autocomplete,false);
+      if (meter.beforeCreate) await meter.beforeCreate();
       if(meter.decline) return Response.json({errors:[{code:'CARD_DECLINED'}]},{status:400});
       now+=meter.authorisationLag;
       const seconds=Number(/^PT(\d+)S$/.exec(d.delay_duration)[1]);
       const payment={...d,id:'p-'+meter.payments,status:'APPROVED',delayed_until:new Date(now+seconds*1000).toISOString()};payments.set(payment.id,payment);
       if(meter.lost) throw new Error('Network interrupted after approval');
       result={payment};
+    } else if (p==='/payments/cancel') {
+      meter.cancelKeys.push(d.idempotency_key);
+      if (meter.cancelUnavailable) throw Error('Provider unavailable');
+      const payment=[...payments.values()].find(p=>p.idempotency_key===d.idempotency_key);
+      if(payment?.status==='APPROVED') payment.status='CANCELED';
+      result={};
     } else if (p.startsWith('/payments/') && p.endsWith('/cancel')) {
       const payment=payments.get(p.split('/')[2]);payment.status='CANCELED';meter.voids++;result={payment};
     } else if(p==='/payments') result={payments:[...payments.values()]};
@@ -183,4 +201,70 @@ test('near-cutoff checkout caps Square expiry at the pickup time minus the prepa
   const q=await h.makeQuote();
   assert.equal((await h.request('/pay',{id:q.id,token:'fixture'})).state,'paid');
   assert.equal(h.meter.captures,1);
+});
+
+test('unconfirmed create keeps its slot until Square acknowledges a void for the original key',async t=>{
+  const h=harness(t), quote=await h.makeQuote();
+  h.meter.beforeCreate=()=>{throw Error('Lost request');};
+  assert.equal((await h.request('/pay',{id:quote.id,token:'fixture'})).state,'paying');
+  h.advance(60_000);
+  assert.equal((await h.request('/status',{id:quote.id})).state,'paying');
+  assert.deepEqual(h.meter.cancelKeys,[]);
+  h.advance(4*60_000);
+  h.meter.cancelUnavailable=true;
+  assert.equal((await h.request('/status',{id:quote.id})).status,503);
+  assert.ok(!(await h.request('/menu')).slots.includes(slot));
+  h.meter.cancelUnavailable=false;
+  await worker.scheduled({},h.env);
+  assert.equal((await h.request('/status',{id:quote.id})).state,'failed');
+  assert.ok((await h.request('/menu')).slots.includes(slot));
+  assert.deepEqual(h.meter.cancelKeys,[quote.id,quote.id]);
+  assert.equal((await h.request('/pay',{id:quote.id,token:'fixture'})).state,'failed');
+  assert.equal(h.meter.payments,1);
+});
+
+test('a delayed create response cannot capture after the original checkout has been released',async t=>{
+  const h=harness(t), quote=await h.makeQuote();
+  const reached=Promise.withResolvers(), resume=Promise.withResolvers();
+  h.meter.beforeCreate=async()=>{reached.resolve();await resume.promise;};
+  const late=h.request('/pay',{id:quote.id,token:'fixture'});
+  await reached.promise;
+  h.advance(5*60_000);
+  assert.equal((await h.request('/status',{id:quote.id})).state,'failed');
+  resume.resolve();
+  assert.equal((await late).state,'failed');
+  assert.equal(h.meter.captures,0);
+  assert.deepEqual(h.meter.cancelKeys,[quote.id]);
+});
+
+test('both Square stock signals reach the storefront and block a quote',async t=>{
+  const h=harness(t);
+  h.meter.soldOut=true;
+  const item=async()=>(await h.request('/menu')).items.find(i=>i.key==='family-four');
+  assert.equal((await item()).available,0);
+  assert.equal((await h.makeQuote()).status,409);
+  h.meter.catalog={objects:[{id:'v4',item_variation_data:{item_id:'p4',pricing_type:'FIXED_PRICING',
+    price_money:{currency:'GBP',amount:5995},track_inventory:true}}],related_objects:[{id:'p4',item_data:{}}]};
+  h.meter.counts=[{catalog_object_id:'v4',quantity:'0'}];
+  assert.equal((await item()).available,0);
+  assert.equal((await h.makeQuote()).status,409);
+  h.meter.counts=[];
+  h.meter.moreCounts=[{catalog_object_id:'v4',quantity:'2'}];
+  assert.equal((await item()).available,2);
+  assert.equal(h.orders.size,0);
+});
+
+test('shared enabled modifier lists are fetched once, with missing and required choices excluded',async t=>{
+  const h=harness(t);
+  const entries=[['family-four','a'],['fries','b'],['hummus','c']];
+  h.env.SQUARE_ITEM_MAP=JSON.stringify(Object.fromEntries(entries));
+  h.meter.catalog={objects:entries.map(([,id])=>({id,item_variation_data:{item_id:'p'+id,pricing_type:'FIXED_PRICING',
+    price_money:{currency:'GBP',amount:245}}})),related_objects:entries.map(([,id])=>({id:'p'+id,item_data:{
+    modifier_list_info:[{modifier_list_id:'shared'},{modifier_list_id:'disabled',enabled:false},
+      ...(id==='a'?[]:[{modifier_list_id:id==='b'?'required':'missing'}])]}}))};
+  h.meter.lists=[{id:'shared',modifier_list_data:{min_selected_modifiers:0}},{id:'required',modifier_list_data:{min_selected_modifiers:1}}];
+  const menu=await h.request('/menu');
+  assert.deepEqual(menu.items.map(i=>i.key),['family-four']);
+  assert.equal(h.meter.modifierRequests.length,1);
+  assert.deepEqual(h.meter.modifierRequests[0].sort(),['missing','required','shared']);
 });

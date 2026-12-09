@@ -73,7 +73,14 @@ async function settle(env,db,row,payment) {
     return;
   }
   if (payment.status==='APPROVED') {
-    await db.prepare("UPDATE checkouts SET state='approved',square_payment=? WHERE id=? AND state='paying'").bind(payment.id,row.id).run();
+    // Only a recorded approval can capture. A stale authorisation arriving after
+    // recovery released this checkout must expire under Square's CANCEL policy.
+    const claimed = await db.prepare("UPDATE checkouts SET state='approved',square_payment=? WHERE id=? AND state='paying' AND square_payment IS NULL")
+      .bind(payment.id,row.id).run();
+    if (!claimed.meta.changes) {
+      const latest = await checkoutRow(db,row.id);
+      if (latest.state !== 'approved' || latest.square_payment !== payment.id) return;
+    }
     const deadline = Date.parse(row.pickup_at) - (kitchenLead(env.PREP_MINUTES) ?? minimumPrepMinutes) * minute;
     const squareExpiry = Date.parse(payment.delayed_until);
     // Square's own expiry bounds completion even if capture is delayed in transit.
@@ -110,9 +117,19 @@ async function recover(env,db,row) {
       if(cursor) q.set('cursor',cursor);
       const data=await square(env,'/payments?'+q);
       const match=data.payments?.find(p=>p.order_id===row.square_order && p.reference_id===row.id);
-      if(match) { await settle(env,db,row,match); break; }
+      if(match) { await settle(env,db,row,match); return checkoutRow(db,row.id); }
       cursor=data.cursor;
     } while(cursor);
+    // All our card holds have autocomplete disabled and expire within five minutes.
+    // Ask Square to void this exact attempt before releasing its slot. An empty
+    // search alone is insufficient. A concurrent capture must already own 'approved'.
+    if (Date.now()-row.started_at >= 5*minute) {
+      const cancellation = await square(env,'/payments/cancel',{idempotency_key:row.id});
+      if (!cancellation.errors?.length) {
+        await db.prepare("UPDATE checkouts SET state='failed' WHERE id=? AND state='paying' AND square_payment IS NULL")
+          .bind(row.id).run();
+      }
+    }
   }
   return checkoutRow(db,row.id);
 }
@@ -219,7 +236,7 @@ export default {
     if(!env.SQUARE_ACCESS_TOKEN) return;
     const db=storage(env);
     {
-      const pending=await db.prepare("SELECT * FROM checkouts WHERE state IN ('approved','paying') AND started_at>? ORDER BY started_at LIMIT 40").bind(Date.now()-86400_000).all();
+      const pending=await db.prepare("SELECT * FROM checkouts WHERE state IN ('approved','paying') ORDER BY random() LIMIT 40").all();
       for(const row of pending.results) {try {await recover(env,db,row);} catch {/* Retry at the next reconciliation. */}}
     }
     await db.prepare("DELETE FROM checkouts WHERE state IN ('quoted','failed') AND created_at < ?").bind(Date.now()-86400_000).run();

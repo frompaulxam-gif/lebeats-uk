@@ -93,6 +93,10 @@ function drawDish(item, card, quantity) {
   if (controls.dataset.state !== state) {
     controls.dataset.state = state;
     controls.replaceChildren();
+    if (item.available === 0) {
+      controls.append(el('span', 'Sold out', 'phone-only'));
+      return;
+    }
     if (item.phoneOnly) controls.append(el('span', 'Phone order', 'phone-only'));
     if (quantity) {
       const step = el('div', undefined, 'step');
@@ -138,7 +142,7 @@ function draw() {
   $('total').textContent = money(quoted ? quote.amount : subtotal);
   const hasTimes = $('pickup-time').options.length > 1;
   const hasAvailableDates = hasTimes || $('pickup-date').options.length > 1;
-  const canPay = menu.open && hasAvailableDates && !needsPhone && menu.items.some(i => !i.phoneOnly);
+  const canPay = menu.open && hasAvailableDates && !needsPhone && menu.items.some(i => !i.phoneOnly && i.available !== 0);
   $('collection-time').hidden = stage !== 'basket';
   $('pickup-label').textContent = canPay ? 'Collection time' : 'Preferred collection time';
   const lead = menu.prepMinutes || 30;
@@ -151,7 +155,7 @@ function draw() {
   $('order-form').hidden = stage !== 'basket' || !canPay || !hasTimes || !count;
   $('phone-panel').hidden = stage !== 'basket' || Boolean(canPay);
   $('phone-help').textContent = 'Call with your basket to place your order and confirm the price.';
-  if (needsPhone && menu.slots.length && menu.items.some(i => !i.phoneOnly)) {
+  if (needsPhone && menu.slots.length && menu.items.some(i => !i.phoneOnly && i.available !== 0)) {
     $('phone-help').textContent = 'Call for the whole basket, or remove the items marked “Phone order” to pay online.';
   }
   if (!hasTimes) $('phone-help').textContent += ' Allow at least '+lead+' minutes after payment.';
@@ -239,13 +243,13 @@ async function loadMenu() {
   })};
   for (const key of Object.keys(quantities)) {
     const item = menu.items.find(i => i.key === key);
-    if (!item || !Number.isInteger(quantities[key]) || quantities[key] < 1) delete quantities[key];
+    if (!item || item.available === 0 || !Number.isInteger(quantities[key]) || quantities[key] < 1) delete quantities[key];
     else quantities[key] = Math.min(quantities[key], item.available ?? 10, 10);
   }
   saveBasket();
   const status = $('availability');
   status.replaceChildren();
-  if (open && menu.slots.length && menu.items.some(i => !i.phoneOnly)) {
+  if (open && menu.slots.length && menu.items.some(i => !i.phoneOnly && i.available !== 0)) {
     status.textContent = menu.items.some(i => i.phoneOnly)
       ? 'Items marked “Phone order” can be requested by calling the grill. For other items, choose a collection time at checkout.'
       : 'Choose your food, then pick a collection time at checkout.';
@@ -450,7 +454,9 @@ $('review').addEventListener('click',async()=>{
 function action(label,fn) {
   const b=el('button',label,'secondary');b.type='button';b.addEventListener('click',fn);return b;
 }
+let statusTimer;
 async function displayResult(data,id) {
+  clearTimeout(statusTimer);
   stage='result';await destroyCard();draw();const after=$('after');after.hidden=false;after.replaceChildren();
   if(data.state==='paid') {
     clearPending(true);rememberPickup('');quantities={};saveBasket();quote={amount:data.amount};draw();
@@ -463,10 +469,12 @@ async function displayResult(data,id) {
   } else {
     message('Checking your payment. Please keep this reference and check the result before placing another order: '+id.slice(0,8).toUpperCase()+'.');
     after.append(action('Check payment status',()=>checkStatus(id)));
+    statusTimer = setTimeout(() => checkStatus(id), 20_000);
     const call=el('a','Call the grill');call.href=phone;after.append(call);
   }
 }
 async function checkStatus(id) {
+  clearTimeout(statusTimer);
   const after=$('after');for(const b of after.querySelectorAll('button')) b.disabled=true;
   try {
     let result=await request('/status',{id});
