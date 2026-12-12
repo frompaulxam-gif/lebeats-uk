@@ -72,12 +72,88 @@ function measure(event) {
 document.addEventListener('visibilitychange',()=>measure('view'));
 document.addEventListener('click',event=>{if(event.isTrusted && event.target.closest('a[href^="tel:"]')) measure('call');});
 function saveBasket() { try {sessionStorage.setItem(basketKey,JSON.stringify(quantities));} catch {} }
-function lines() {return menu.items.filter(i=>quantities[i.key]>0).map(i=>({key:i.key,quantity:quantities[i.key]}));}
+const preferences = new Map();
+function portions(item) {
+  if (!preferences.has(item.key)) preferences.set(item.key, []);
+  const units = preferences.get(item.key);
+  units.length = quantities[item.key] || 0;
+  for (let i = 0; i < units.length; i++) {
+    if (!units[i]) units[i] = new Set();
+  }
+  return units;
+}
+function lines() {
+  return menu.items.filter(item => quantities[item.key] > 0).map(item => ({
+    key:item.key, quantity:quantities[item.key],
+    selections:portions(item).map(unit => [...unit])
+  }));
+}
+function optionControls(item, basket) {
+  if (!item.groups?.length) return 0;
+  let extras = 0;
+  const labels = {'Protein Addition':'Extra chicken', 'Mix':'Chips or rice', 'Rice Choice':'Rice',
+    'Sauce Seperation':'Sauce serving', 'Drink Choice':'Drink', 'Sauce Choice (Sauce Tubs)':'Sauce'};
+  const units = portions(item);
+  units.forEach((unit, index) => {
+    const panel = el('fieldset', undefined, 'options');
+    const heading = units.length > 1 ? item.name+' '+(index+1) : item.name;
+    panel.append(el('legend', heading+' options'));
+    const mix = item.groups.find(group => group.name === 'Mix');
+    const chipsOnly = mix?.options.some(option => option.name === 'Just Chips' && unit.has(option.id));
+    for (const group of item.groups) {
+      const rice = group.name === 'Rice Choice';
+      const skipRice = rice && group.options.find(option => option.name === 'N/A');
+      if (skipRice) {
+        if (chipsOnly) {
+          group.options.forEach(option => unit.delete(option.id));
+          unit.add(skipRice.id);
+          continue;
+        }
+        unit.delete(skipRice.id);
+      }
+      const selected = group.options.filter(option => unit.has(option.id));
+      for (const option of selected) extras += option.pence;
+      if (stage !== 'basket') {
+        if (selected.length) panel.append(el('div',selected.map(option=>option.name).join(', ')));
+        continue;
+      }
+      const label = labels[group.name] || group.name;
+      const count = Math.min(group.max,selected.length+1);
+      for (let n = 0; n < count; n++) {
+        const required = n < group.min;
+        const title = group.max > 1 ? 'Sauce '+(n+1) : label;
+        const field = el('label', title+(required ? '' : ' (optional)'));
+        const select = el('select');
+        select.required = required;
+        select.id = [item.key,index,item.groups.indexOf(group),n].join('-');
+        select.add(new Option(required ? 'Choose…' : 'None',''));
+        for (const option of group.options) {
+          if (option === skipRice || (unit.has(option.id) && option !== selected[n])) continue;
+          const text = option.name.replace('Mayo Saucw','Mayo Sauce').replace('Mayo Sauce Rub','Mayo Sauce Tub');
+          select.add(new Option(text+(option.pence ? ' +'+money(option.pence) : ''),option.id));
+        }
+        select.value = selected[n]?.id || '';
+        select.addEventListener('change', () => {
+          if (selected[n]) unit.delete(selected[n].id);
+          if (select.value) unit.add(select.value);
+          message('');
+          draw();
+          $(select.id)?.focus({preventScroll:true});
+        });
+        field.append(select);
+        panel.append(field);
+      }
+    }
+    basket.append(panel);
+  });
+  return extras;
+}
 function change(key, delta, fromBasket=false, origin=null) {
   if (stage !== 'basket') return;
   const item = menu.items.find(i => i.key === key);
   const limit = Math.min(item.available ?? 10, 10);
   quantities[key] = Math.max(0, Math.min(limit, (quantities[key] || 0) + delta));
+  portions(item);
   if (delta > 0) measure('basket');
   saveBasket();
   message('');
@@ -148,6 +224,9 @@ function draw() {
       line.append(remove);
     }
     basket.append(line);
+    const extras = optionControls(item, basket);
+    subtotal += extras;
+    line.querySelector('strong').textContent = money(quantity*item.pence + extras);
   }
   if (!count) basket.append(el('p','Add something from the menu to start your order.','empty'));
   const quoted = quote && stage !== 'basket';
@@ -253,7 +332,7 @@ async function loadMenu() {
   const live = new Map((response.items || []).map(item => [item.key,item]));
   menu = {...response, open, hasSchedule:Array.isArray(response.slots), slots:response.slots || [], items:dishes.map(dish => {
     const match = open && live.get(dish.key);
-    return {...dish, pence:match ? match.pence : dish.pence, available:match?.available, phoneOnly:open && !match};
+    return {...dish, groups:match?.groups, pence:match ? match.pence : dish.pence, available:match?.available, phoneOnly:open && !match};
   })};
   for (const key of Object.keys(quantities)) {
     const item = menu.items.find(i => i.key === key);
@@ -265,7 +344,7 @@ async function loadMenu() {
   status.replaceChildren();
   if (open && menu.slots.length && menu.items.some(i => !i.phoneOnly && i.available !== 0)) {
     status.textContent = menu.items.some(i => i.phoneOnly)
-      ? 'Items marked “Phone order” can be requested by calling the grill. For other items, choose a collection time at checkout.'
+      ? 'Choose your food, customise it in your basket and pay online for collection. Items marked “Phone order” are available by phone only.'
       : 'Choose your food, then pick a collection time at checkout.';
   } else {
     status.append('For collection, build your basket and ');
@@ -442,6 +521,13 @@ $('edit').addEventListener('click',edit);
 $('review').addEventListener('click',async()=>{
   if(stage!=='basket') return;
   refreshTimes();
+  const missing = $('basket-lines').querySelector('select:invalid');
+  if (missing) {
+    message('Choose your options before continuing.');
+    missing.focus();
+    missing.reportValidity();
+    return;
+  }
   const name=$('customer').value.trim(),pickupAt=$('pickup-time').value;
   if(!name){message('Enter your name for collection.');$('customer').focus();return;}
   if(!pickupAt){
@@ -473,7 +559,7 @@ async function displayResult(data,id) {
   clearTimeout(statusTimer);
   stage='result';await destroyCard();draw();const after=$('after');after.hidden=false;after.replaceChildren();
   if(data.state==='paid') {
-    clearPending(true);rememberPickup('');quantities={};saveBasket();quote={amount:data.amount};draw();
+    clearPending(true);rememberPickup('');quantities={};preferences.clear();saveBasket();quote={amount:data.amount};draw();
     $('basket-title').textContent='Order confirmed';$('basket-lines').replaceChildren();
     message('Paid '+money(data.amount)+'. Collect from 197 Uppingham Road at '+time(data.pickupAt)+'. Reference '+data.reference+'.');
     const home=el('a','Back to LEB EATS');home.href='/';after.append(home);

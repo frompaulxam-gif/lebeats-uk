@@ -159,3 +159,8 @@ footer {display:flex;justify-content:space-between;gap:8px;border-top:1px solid 
   .menu-tools {gap:8px}
   .find-toggle {padding-inline:9px;font-size:.8rem}
 }
+
+.options {min-width:0;margin:6px 0 14px;padding:10px 12px 14px;border:1px solid var(--line);border-radius:9px;background:#faf9f3;font-size:.87rem}
+.options legend {font-weight:700;color:var(--green);padding:0 5px}
+.options label {margin:6px 0 0}
+.options select {display:block;margin-top:3px;font-weight:400;font-size:16px;min-height:44px}

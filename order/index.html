@@ -11,9 +11,9 @@
   <meta name="description" content="Browse Leb Boxes, charcoal grills, family platters, mezze and sides for collection from LEB EATS on Uppingham Road, Leicester.">
   <link rel="canonical" href="https://lebeats.uk/order/">
   <link rel="icon" href="/assets/logo.png">
-  <link rel="stylesheet" href="./order.css?v=platter-photo-1">
+  <link rel="stylesheet" href="./order.css?v=pickup-dec12">
   <link rel="stylesheet" href="/assets/control-corners.css?v=date-first-1">
-  <script type="module" src="./order.js?v=issuer-trial-1"></script>
+  <script type="module" src="./order.js?v=pickup-dec12"></script>
 </head>
 <body>
   <header class="mast"><div class="wrap top"><a href="/" class="brand" aria-label="LEB EATS home"><img src="/assets/menu/brand-mark.webp" alt="" width="60" height="52"></a><a href="/#find-us">Find the grill</a></div></header>
@@ -23,7 +23,7 @@
     <div class="wrap layout">
       <div>
         <div class="menu-tools">
-          <p id="availability" class="notice" role="status">For collection, call <a href="tel:+441163602334">0116 360 2334</a> to order.</p>
+          <p id="availability" class="notice" role="status">Checking collection times… <noscript>Call <a href="tel:+441163602334">0116 360 2334</a> to order.</noscript></p>
           <button class="find-toggle" id="find-toggle" type="button" aria-expanded="false" aria-controls="menu-search" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg> Find a dish</button>
         </div>
         <div id="menu-search" role="search" hidden>
@@ -195,7 +195,7 @@
           <select id="pickup-date" disabled><option value="">Today</option></select>
           <label id="pickup-label" for="pickup-time">Preferred collection time</label>
           <select id="pickup-time" aria-describedby="pickup-help" disabled><option value="">Call for available times</option></select>
-          <p id="pickup-help">Call the grill to check collection times.</p>
+          <p id="pickup-help">Checking available times…</p>
         </div>
         <div id="order-form" hidden>
           <label for="customer">Collection name</label><input id="customer" maxlength="80" autocomplete="name">
@@ -207,7 +207,7 @@
           <button id="pay" type="button" class="primary" disabled>Pay securely</button>
           <button type="button" id="edit" class="secondary">Edit order</button>
         </div>
-        <div id="phone-panel"><p id="phone-help">Allow at least 30 minutes after payment. Call to confirm your choices, price and collection time.</p><a class="primary" href="tel:+441163602334">Call the grill to order</a></div>
+        <div id="phone-panel" hidden><p id="phone-help">Allow at least 30 minutes after payment. Call to confirm your choices, price and collection time.</p><a class="primary" href="tel:+441163602334">Call the grill to order</a></div>
         <p id="message" role="status" aria-live="polite"></p>
         <div id="after" hidden></div>
       </aside>
