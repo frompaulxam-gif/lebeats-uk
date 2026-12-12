@@ -208,6 +208,23 @@ nav.categories { display: flex; flex-wrap: wrap; }
   font: 700 clamp(12px, 1.6vw, 19px)/1.2 "Helvetica Neue", Helvetica, Arial, sans-serif;
   text-decoration: none;
 }
+.delivery-partners .direct-collection {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: min(540px, 92%);
+  min-height: 52px;
+  margin: 8px 0 4px;
+  padding: 12px 18px;
+  gap: 10px;
+  border-radius: var(--control-corner, 12px);
+  background: var(--green);
+  color: var(--white);
+  font-size: clamp(15px, 1.4vw, 18px);
+  text-align: center;
+  text-wrap: balance;
+}
+.direct-collection svg { flex: none; width: 24px; height: 24px; }
+.delivery-partners .direct-collection:focus-visible { outline-color: var(--white); }
 .delivery-partners img {
   width: clamp(26px, 3.2vw, 38px);
   height: auto;
