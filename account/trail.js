@@ -148,8 +148,12 @@ class LoyaltyTrail extends HTMLElement {
     this.legs.forEach((leg,i)=>leg.classList.toggle("filled",i+2<=level));
     this.querySelector(".trail-count").textContent=level+" of 8 stamps";
     this.querySelector(".trail-cycle").textContent="Card "+cycle;
-    const goal=level<4?4:8, left=goal-level;
-    const next=left ? left+" more qualifying "+(left===1?"order":"orders")+" for "+(goal===4?"£5 off.":"a free LEB Box.") : "Card complete. The next qualifying order starts a new card.";
+    let goal=4*(Math.floor(total/4)+1);
+    const spent=new Set(this.state.rewards.filter(r=>r.usedAt).map(r=>r.stamp));
+    while(spent.has(goal)) goal+=4;
+    const left=goal-total;
+    const next=level===8 && left===4 ? "Card complete. The next qualifying order starts a new card." :
+      left+" more qualifying "+(left===1?"order":"orders")+" for "+(goal%8===4?"£5 off.":"a free LEB Box.");
     const welcome=this.state.welcome && total===1 ? "Welcome stamp collected. " : "";
     this.querySelector(".trail-next").textContent=welcome+next;
     this.setMessage("One stamp per qualifying order.");
@@ -162,7 +166,7 @@ class LoyaltyTrail extends HTMLElement {
   animateFrom(previous) {
     this.stopMotion();
     const {total,level}=this.state;
-    const award=milestones[level]?.name;
+    const award=this.state.rewards.some(r=>r.stamp===total && !r.usedAt) && milestones[level]?.name;
     const result=award ? award+" unlocked" : (total===1 && this.state.welcome ? "Welcome stamp collected" : "Stamp "+level+" collected");
     const arrive=()=>{
       this.paint(total);

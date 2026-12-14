@@ -55,6 +55,49 @@ async function request(path, body) {
   if(!res.ok) { const error=new Error(data.error || 'Please try again.');error.status=res.status;throw error; }
   return data;
 }
+let skipStamp=false, stampMember=null, stampLoading=false, stampError=false, stampRevision=0;
+function offersStamps() {
+  return !privateTrial && menu.open && menu.stampMinimum===750 && location.origin==='https://lebeats.uk';
+}
+async function refreshStampMember() {
+  const revision=++stampRevision;
+  stampMember=null; stampError=false; stampLoading=offersStamps();
+  if (!stampLoading) return;
+  draw();
+  try {
+    const {member}=await Promise.race([window.api('session'),new Promise((_,reject)=>setTimeout(reject,6000))]);
+    if(revision===stampRevision) stampMember=member;
+  } catch(e) {
+    if(revision===stampRevision) stampError=e?.status!==401;
+  } finally {
+    if(revision===stampRevision) {stampLoading=false;draw();}
+  }
+}
+function drawStamp(canPay,count,subtotal) {
+  const show=offersStamps() && canPay && count>0 && stage==='basket';
+  $('stamp-box').hidden=!show;
+  $('review').disabled=show && stampLoading;
+  $('review').textContent=show && (skipStamp || !stampMember) && !stampLoading ? 'Continue as guest' : 'Continue to payment';
+  if(!show) return;
+  $('stamp-actions').hidden=stampLoading || Boolean(stampMember);
+  $('stamp-guest').hidden=!stampMember;
+  $('stamp-guest').textContent=skipStamp?'Use my loyalty card':'Continue without a stamp';
+  $('stamp-title').textContent=stampMember ? 'Loyalty card · '+stampMember.name : 'Earn a collection stamp';
+  const extra=menu.stampMinimum-subtotal;
+  $('stamp-detail').textContent=skipStamp && stampMember ? 'Guest checkout. No stamp will be added.' : stampLoading ? 'Checking your card…' :
+    stampError ? 'We couldn’t check your card. Sign in again or continue without a stamp.' :
+    !stampMember ? 'Sign in before paying to earn a stamp on £7.50 or more. Guests don’t earn stamps.' :
+    extra>0 ? 'Add at least '+money(extra)+' more. Your final total must be £7.50 or more.' :
+    'You’ll earn a stamp at pickup if your final total is £7.50 or more.';
+}
+$('stamp-guest').addEventListener('click',()=>{skipStamp=!skipStamp;draw();});
+$('stamp-actions').addEventListener('click',()=>{saveBasket();saveChoices();});
+window.addEventListener('pageshow',e=>{if(e.persisted && stage==='basket') refreshStampMember();});
+window.addEventListener('storage',e=>{
+  if(e.key!=='leb.account.changed') return;
+  if(stage==='basket') refreshStampMember();
+  else if(stage==='card') edit().then(()=>message('Your sign-in changed. Check your card before paying.'));
+});
 const measured = new Set();
 function measure(event) {
   if(privateTrial) return;
@@ -87,6 +130,16 @@ function lines() {
     key:item.key, quantity:quantities[item.key],
     selections:portions(item).map(unit => [...unit])
   }));
+}
+const choicesKey='leb.collection.choices.v1';
+try {
+  const chosen=JSON.parse(sessionStorage.getItem(choicesKey));
+  for(const [key,values] of Object.entries(chosen||{})) {
+    if(quantities[key] && Array.isArray(values)) preferences.set(key,values.map(v=>new Set(v)));
+  }
+} catch {}
+function saveChoices(){
+  try {sessionStorage.setItem(choicesKey,JSON.stringify(Object.fromEntries(lines().map(l=>[l.key,l.selections]))));} catch {}
 }
 function optionControls(item, basket) {
   if (!item.groups?.length) return 0;
@@ -138,6 +191,7 @@ function optionControls(item, basket) {
           if (select.value) unit.add(select.value);
           message('');
           draw();
+          saveChoices();
           $(select.id)?.focus({preventScroll:true});
         });
         field.append(select);
@@ -158,6 +212,7 @@ function change(key, delta, fromBasket=false, origin=null) {
   saveBasket();
   message('');
   draw();
+  saveChoices();
   if (fromBasket) {
     ($('basket-lines').querySelector('button') || $('basket')).focus({preventScroll:true});
   } else {
@@ -236,6 +291,7 @@ function draw() {
   const hasTimes = $('pickup-time').options.length > 1;
   const hasAvailableDates = hasTimes || $('pickup-date').options.length > 1;
   const canPay = menu.open && hasAvailableDates && !needsPhone && menu.items.some(i => !i.phoneOnly && i.available !== 0);
+  drawStamp(canPay,count,subtotal);
   $('collection-time').hidden = stage !== 'basket';
   $('pickup-label').textContent = canPay ? 'Collection time' : 'Preferred collection time';
   const lead = menu.prepMinutes || 30;
@@ -353,7 +409,8 @@ async function loadMenu() {
     status.append(call,'.');
   }
   refreshTimes();
-  draw();
+  refreshStampMember();
+  if(!stampLoading) draw();
 }
 const navigation = document.querySelector('.categories');
 const bar = navigation.parentElement;
@@ -519,7 +576,7 @@ async function edit() {
 }
 $('edit').addEventListener('click',edit);
 $('review').addEventListener('click',async()=>{
-  if(stage!=='basket') return;
+  if(stage!=='basket' || stampLoading) return;
   refreshTimes();
   const missing = $('basket-lines').querySelector('select:invalid');
   if (missing) {
@@ -540,8 +597,18 @@ $('review').addEventListener('click',async()=>{
   measure('review');
   const basket=lines();stage='loading';draw();message('Checking your order total…');
   try {
-    quote=await request('/quote',{name,pickupAt,items:basket});
+    const member=offersStamps() && !skipStamp ? stampMember : null;
+    const stampPass=member ? (await Promise.race([
+      window.api('collection-pass',{memberId:member.id}),
+      new Promise((_,reject)=>setTimeout(()=>reject(Error('Card check timed out. Try again or continue without a stamp.')),6000))
+    ])).pass : undefined;
+    if(member && !stampPass) throw Error('Sign in again to link your card.');
+    quote=await request('/quote',{name,pickupAt,items:basket,stampPass});
+    if(member && quote.amount>=750 && !quote.stamp) throw Error('Could not link your card. Check your sign-in before paying.');
     quote.name=name;
+    $('stamp-summary').hidden=!offersStamps();
+    $('stamp-summary').textContent=quote.stamp ? 'One stamp for '+member.name+' after pickup.' :
+      quote.amount<750 ? 'Below the £7.50 stamp minimum.' : 'Guest order · no stamp. Edit your order to sign in.';
     stage='card';draw();$('pay').disabled=true;$('edit').disabled=true;
     $('summary').textContent=name+' · '+time(pickupAt);
     await attachCard();
@@ -559,9 +626,16 @@ async function displayResult(data,id) {
   clearTimeout(statusTimer);
   stage='result';await destroyCard();draw();const after=$('after');after.hidden=false;after.replaceChildren();
   if(data.state==='paid') {
-    clearPending(true);rememberPickup('');quantities={};preferences.clear();saveBasket();quote={amount:data.amount};draw();
+    skipStamp=false;clearPending(true);rememberPickup('');quantities={};preferences.clear();saveBasket();saveChoices();quote={amount:data.amount};draw();
     $('basket-title').textContent='Order confirmed';$('basket-lines').replaceChildren();
     message('Paid '+money(data.amount)+'. Collect from 197 Uppingham Road at '+time(data.pickupAt)+'. Reference '+data.reference+'.');
+    if(data.stampState) {
+      const note=data.stampState==='credited' ? 'Your collection stamp has been added.' :
+        data.stampState==='ineligible' ? 'This order no longer qualifies for a stamp.' :
+        'Your card is linked. Show this reference at pickup for your stamp.';
+      const link=el('a','View my loyalty card');link.href='/account/';
+      after.append(el('p',note),link);
+    }
     const home=el('a','Back to LEB EATS');home.href='/';after.append(home);
   } else if(data.state==='failed' || data.state==='quoted') {
     clearPending();message(data.error || (data.state==='failed'?'The payment did not complete. Review your collection time and card details before trying again.':'The payment was not submitted. You can return to your basket.'));
@@ -617,3 +691,4 @@ for(const [key,quantity] of Object.entries(quantities)) {
 draw();
 await loadMenu();
 if(pending) await checkStatus(pending);
+else if(location.hash==='#basket') $('basket').scrollIntoView({block:'start'});

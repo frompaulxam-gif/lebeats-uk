@@ -9,7 +9,7 @@
   <link rel="icon" href="https://lebeats.uk/assets/logo.png">
   <link rel="stylesheet" href="/account/account.css?v=phone-1"><link rel="stylesheet" href="/account/trail.css?v=float-1">
   <link rel="stylesheet" href="/account/staff/counter.css?v=1">
-  <script src="/account/trail.js?v=leb-box-1" defer></script><script src="/account/staff/counter.js?v=1" defer></script>
+  <script src="/account/trail.js?v=pickup-stamp-2" defer></script><script src="/account/staff/counter.js?v=pickup-stamp-1" defer></script>
 </head>
 <body>
 <header><div class="wrap"><a class="brand" href="https://lebeats.uk/">LEB EATS</a><a class="back" href="/account/">Customer account</a></div></header>
@@ -22,13 +22,18 @@
       <button>Open counter</button>
     </form>
     <div id="workspace" hidden>
+      <form id="lookup" method="post">
+        <label>Website order reference<input name="reference" placeholder="8 characters" autocomplete="off" autocapitalize="characters" maxlength="8" pattern="[A-Fa-f0-9]{8}" required></label>
+        <button>Find pickup</button>
+      </form>
       <form id="find" method="post">
         <label>Customer email<input type="email" name="email" placeholder="alex@example.com" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="254" required></label>
         <button class="secondary">Find customer</button>
       </form>
       <div id="customer" hidden>
         <h2 id="who"></h2><p id="address"></p>
-        <button type="button" id="add">Add order</button>
+        <div id="web-pickups" hidden></div>
+        <button type="button" id="add">Add in-store order</button>
         <details id="recent-orders"><summary id="order-count">Recorded orders</summary><ol id="order-list"></ol></details>
       </div>
       <form id="redeem" hidden method="post">

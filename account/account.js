@@ -22,7 +22,20 @@ function showDialCode() {
 dialCountry.addEventListener("change", showDialCode);
 registerPhone.addEventListener("input", () => registerPhone.setCustomValidity(""));
 registerPhone.form.addEventListener("reset", () => queueMicrotask(showDialCode));
+const fromCollection = new URLSearchParams(location.search).get('from')==='collection';
 let member = null;
+function renderPickups(pickups=[]) {
+  const root=byId('pickup-history');
+  root.hidden=!pickups.length;
+  const labels={waiting:'Stamp pending pickup',checking:'Checking payment',credited:'Stamp added',refunded:'Below £7.50 after refund',cancelled:'Cancelled'};
+  const title=document.createElement('strong');
+  title.textContent='Recent collections';
+  root.replaceChildren(title,...pickups.map(item=>{
+    const row=document.createElement('p');
+    row.textContent=item.reference+' · '+labels[item.state];
+    return row;
+  }));
+}
 let ready = false;
 let busy = false;
 let loadingId = 0;
@@ -30,6 +43,7 @@ let loadingId = 0;
 let trailRevision = 0;
 let pendingTrail = false;
 function resetTrail() {
+  renderPickups();
   trailRevision++;
   pendingTrail = false;
   byId("member-trail").hidden = !member;
@@ -60,6 +74,7 @@ async function refreshTrail() {
     }
     const changed = trail.state?.total !== total;
     trail.update(response.card, seen);
+    renderPickups(response.card.pickups);
     if (changed) { try { localStorage.setItem(seenKey,String(total)); } catch {} }
     byId("trail-status").textContent = "";
   } catch (error) {
@@ -117,6 +132,7 @@ function show(focus = false) {
   byId("loading").hidden = true;
   document.body.classList.toggle("signed-in", Boolean(member));
   resetTrail();
+  byId("resume-order").hidden=!fromCollection || !member;
   byId("member-email").textContent = member?.email || "";
   byId("member-phone").textContent = member?.phone || "";
   byId("member-phone-row").hidden = !member?.phone;
@@ -239,12 +255,19 @@ for (const form of document.querySelectorAll("form")) {
       member = response.member;
       for (const accountForm of document.forms) accountForm.reset();
       byId("manage-key").open = false;
-      history.replaceState(null, "", location.pathname);
+      if(fromCollection && action==='login' && !response.recoveryKey) {
+        location.replace('/order/#basket');
+        return;
+      }
+      history.replaceState(null, "", location.pathname+location.search);
       clearKey();
       show(true);
       if (response.recoveryKey) {
+        byId("resume-order").hidden = true;
+        if (fromCollection) byId("saved").textContent = "I’ve saved it · Return to basket";
         byId("key-value").textContent = response.recoveryKey;
         byId("key-box").hidden = false;
+        if (fromCollection) byId("key-box").scrollIntoView({block:"center"});
       }
     } catch (error) {
       if (error.status === 409 && form === registration) {
@@ -271,7 +294,11 @@ byId("copy").addEventListener("click", async () => {
     byId("copy").textContent = "Copied";
   } catch { announce("Select the recovery key and copy it to a safe place."); }
 });
-byId("saved").addEventListener("click", () => { clearKey(); byId("member").querySelector("h1,h2").focus(); });
+byId("saved").addEventListener("click", () => {
+  clearKey();
+  if (fromCollection) location.replace("/order/#basket");
+  else byId("member").querySelector("h1,h2").focus();
+});
 byId("logout").addEventListener("click", async () => {
   if (busy) return;
   setBusy(true);
