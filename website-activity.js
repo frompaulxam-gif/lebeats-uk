@@ -12,7 +12,7 @@
   async function refreshPermission() {
     const revision = ++permissionRevision;
     receipt = null;
-    if (disabled || document.hidden || location.origin !== "https://lebeats.uk") return;
+    if (location.pathname.startsWith("/order/") || disabled || document.hidden || location.origin !== "https://lebeats.uk") return;
     try {
       const response = await fetch(apiBase + "activity-setting?scope=buttons", {
         ...sessionOptions(), cache:"no-store", referrerPolicy:"no-referrer"
@@ -23,7 +23,7 @@
     } catch { /* Aggregate counts work independently of the account service. */ }
   }
   const preferenceKey = "lebeats.measurement.off";
-  const privacySignal = navigator.globalPrivacyControl === true || navigator.doNotTrack === "1";
+  const privacySignal = /bot\b|crawler|spider|headless|preview|slurp|chatgpt-user|claude-user/i.test(navigator.userAgent) || navigator.webdriver || navigator.globalPrivacyControl === true || navigator.doNotTrack === "1";
   let disabled = privacySignal;
   try { disabled ||= localStorage.getItem(preferenceKey) === "1"; } catch {}
   const checkbox = document.querySelector("[data-measurement-optout]");
@@ -54,10 +54,26 @@
   const knownSources = new Set(["instagram", "facebook", "tiktok", "google", "google_business",
     "google_ads", "meta_ads", "poster", "email", "direct", "other", "internal_test"]);
   const url = new URL(location.href);
-  const referrer = document.referrer ? new URL(document.referrer) : null;
+  let referrer;
+  try { referrer = new URL(document.referrer); } catch {}
+  const order = url.pathname.startsWith('/order/');
+  const tags = url.searchParams;
+  function assistant(value, allowHost) {
+    for (const [name, domains] of [['chatgpt',['chatgpt.com','chat.openai.com']],['claude',['claude.ai','claude.com']]]) {
+      if ((!allowHost && value === name) || domains.some(h => value === h || (allowHost && value?.endsWith('.'+h)))) return name;
+    }
+  }
+  const testVisit = tags.has('ai_test') || tags.has('debug_mode') || /(?:^|[_-])(test|qa)(?:$|[_-])/i.test(['utm_medium','utm_campaign','utm_source'].map(k=>tags.get(k)).join('_'));
+  const paid = ['gclid','fbclid','msclkid','gbraid','wbraid'].some(k=>tags.has(k));
   const tag = url.searchParams.get("utm_source")?.toLowerCase();
   function trafficSource() {
-    if (tag) return knownSources.has(tag) ? tag : "other";
+    if (testVisit) return 'internal_test';
+    if (tags.getAll('utm_source').length > 1) return 'other';
+    if (tag) return assistant(tag,false) || (knownSources.has(tag) ? tag : 'other');
+    if (paid || tags.has('utm_source')) return 'other';
+    if (referrer?.origin === location.origin && /^(chatgpt|claude)$/.test(tags.get('via'))) return tags.get('via');
+    if (assistant(referrer?.hostname,true)) return assistant(referrer.hostname,true);
+
     if (!referrer) return "direct";
     const host = referrer.hostname;
     if (referrer.origin === location.origin) return "internal";
@@ -68,13 +84,15 @@
     return "other";
   }
   const source = trafficSource();
+  const ai = source === 'chatgpt' || source === 'claude';
+  const entry = ai && referrer?.origin !== location.origin && performance.getEntriesByType('navigation')[0]?.type !== 'reload';
   window.lebSignupSource = () => disabled ? null : source;
-  function record(action, placement) {
+  function record(action, placement, landing = false) {
     if (disabled) return;
     fetch(endpoint, { method: "POST", credentials: "omit", keepalive: true,
-      referrerPolicy: "no-referrer", body: JSON.stringify({action, source, placement})
+      referrerPolicy: "no-referrer", body: JSON.stringify({action, source, placement, ...(landing ? {landing:true} : {})})
     }).catch(() => {});
-    if (placement && receipt) {
+    if (placement && receipt && !ai) {
       const options = sessionOptions();
       fetch(apiBase + "member-click", { ...options, method:"POST", keepalive:true,
         headers:{...options.headers, "Content-Type":"application/json"}, referrerPolicy:"no-referrer",
@@ -83,12 +101,12 @@
     }
   }
   // Carry only a recognised channel between the two public pages. No visitor identifier.
-  if (!disabled && source !== "internal") {
+  if (!disabled && !order && source !== "internal") {
     for (const link of document.querySelectorAll('a[href]')) {
       const dest = new URL(link.href, location.href);
       if (dest.origin !== location.origin || dest.pathname === url.pathname ||
-          !["/", "/menu.html"].includes(dest.pathname)) continue;
-      dest.searchParams.set("utm_source", source);
+          dest.search || !["/", "/menu.html", ...(ai ? ["/order/"] : [])].includes(dest.pathname)) continue;
+      dest.searchParams.set(ai ? "via" : "utm_source", source);
       link.href = dest.href;
     }
   }
@@ -96,7 +114,8 @@
   function countPage() {
     if (document.visibilityState !== "visible") return;
     document.removeEventListener("visibilitychange", countPage);
-    record(menuPage ? "menu_page" : "home_page");
+    if (order && !ai) return;
+    record(order ? 'order_page' : menuPage ? 'menu_page' : 'home_page', undefined, entry);
   }
   document.addEventListener("visibilitychange", countPage);
   countPage();
@@ -114,6 +133,14 @@
   }
   function trackLink(event) {
     if (!event.isTrusted || (event.type === "auxclick" && event.button !== 1)) return;
+    if (order) {
+      if (ai && event.target.closest?.('#review')) record('payment_click');
+      return;
+    }
+    if (ai && event.target.closest?.('a[href]') && new URL(event.target.closest('a').href).pathname === '/order/') {
+      record('collection_click');
+      return;
+    }
     if (legacyPage) {
       const href = event.target.closest?.("a[href]")?.href;
       const action = href && legacyAction(href);
